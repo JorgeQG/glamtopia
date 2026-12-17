@@ -1,0 +1,133 @@
+@import 'tailwindcss';
+
+/* Tokens de DESIGN.md. Estructura de tienda: fondo gris, superficies blancas, un rosa de marca. */
+@theme {
+  --color-page: #ecebec;
+  --color-surface: #ffffff;
+  --color-ink: #1f1a1d;
+  --color-ink-soft: #5c5559;
+  --color-line: #dcd8da;
+  --color-brand: #b3245f;
+  --color-brand-dark: #8e1a4a;
+  --color-brand-soft: #fbeaf1;
+  --color-accent: #f5c04a;
+  --color-ok: #00855a;
+  --color-ok-soft: #e3f4ec;
+  --color-warn: #8a5a00;
+  --color-warn-soft: #fff4d6;
+  --color-bad: #c62828;
+  --color-bad-soft: #fdecec;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --radius-box: 6px;
+}
+
+html,
+body {
+  background: var(--color-page);
+  color: var(--color-ink);
+}
+
+/* R-39: todo control muestra que se puede usar; lo deshabilitado, que no. */
+a[href],
+button,
+summary,
+select,
+label[for],
+input[type='checkbox'],
+input[type='radio'],
+[role='tab'] {
+  cursor: pointer;
+}
+button:disabled,
+[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+
+/* R-32: foco visible y del color de marca, solo con teclado. */
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+.box {
+  background: var(--color-surface);
+  border-radius: var(--radius-box);
+}
+
+/* Una tarjeta clicable sube un nivel al pasar el mouse: es la señal de que se abre. */
+.lift {
+  transition: box-shadow 0.15s;
+}
+.lift:hover {
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.12);
+}
+
+.field {
+  width: 100%;
+  min-height: 44px;
+  border-radius: var(--radius-box);
+  border: 1px solid #b9b3b6;
+  background: white;
+  padding: 0.55rem 0.75rem;
+  font-size: 1rem;
+}
+.field:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 0;
+  border-color: var(--color-brand);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 36px;
+  border-radius: 999px;
+  padding: 0.3rem 0.85rem;
+  font-size: 0.875rem;
+  border: 1px solid #b9b3b6;
+  background: white;
+  color: var(--color-ink);
+}
+.chip:hover {
+  border-color: var(--color-brand);
+}
+.chip[aria-pressed='true'] {
+  background: var(--color-brand-soft);
+  border-color: var(--color-brand);
+  color: var(--color-brand-dark);
+  font-weight: 600;
+}
+
+.link {
+  color: var(--color-brand-dark);
+}
+.link:hover {
+  text-decoration: underline;
+}
+
+.price {
+  font-weight: 300;
+  letter-spacing: -0.01em;
+}
+
+/* Hojas que suben desde abajo en el teléfono (filtros, menú). */
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+.sheet {
+  animation: sheet-up 0.2s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet {
+    animation: none;
+  }
+  .lift {
+    transition: none;
+  }
+}
