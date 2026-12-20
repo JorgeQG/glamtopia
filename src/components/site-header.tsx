@@ -1,12 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Bell, CalendarCheck, Heart, MapPin, Menu, Search, X } from 'lucide-react';
 import { CATEGORY_GROUPS } from '@/lib/domain/catalog';
 import { eventLines } from '@/lib/domain/event';
 import { useStore } from '@/lib/store';
+import { SERVICE_ICON } from './service-icons';
 import { Container } from './ui';
 
 function AccountBar() {
@@ -62,6 +63,40 @@ function AccountBar() {
       )}
     </>
   );
+}
+
+/** Fila de servicios, con el grupo abierto marcado. */
+function ServicesBar({ active }: { active: string | null }) {
+  return (
+    <nav aria-label="Servicios" className="border-b border-line bg-white">
+      <Container>
+        <ul className="grid grid-cols-5 gap-1 py-1 md:flex md:gap-2">
+          {CATEGORY_GROUPS.map((g) => {
+            const Icon = SERVICE_ICON[g];
+            const on = active === g;
+            return (
+              <li key={g} className="min-w-0">
+                <Link
+                  href={`/buscar?g=${encodeURIComponent(g)}`}
+                  aria-current={on ? 'page' : undefined}
+                  className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-[var(--radius-box)] px-1 text-center text-[11px] font-medium leading-tight hover:bg-brand-soft hover:text-brand-dark md:min-h-11 md:flex-row md:gap-2 md:px-3 md:text-sm ${on ? 'bg-brand-soft text-brand-dark' : 'text-ink'}`}
+                >
+                  <Icon className="h-6 w-6 shrink-0 text-brand md:h-5 md:w-5" />
+                  {g}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </Container>
+    </nav>
+  );
+}
+
+function ServicesNav() {
+  const path = usePathname();
+  const sp = useSearchParams();
+  return <ServicesBar active={path === '/buscar' ? sp.get('g') : null} />;
 }
 
 function CountDot({ n, label }: { n: number; label: string }) {
@@ -155,6 +190,11 @@ export function SiteHeader() {
                 <CountDot n={eventCount} label="" />
               </Link>
             )}
+            {role === 'client' && (
+              <Link href="/favoritos" aria-label="Favoritos" className="hidden min-h-11 min-w-11 items-center justify-center rounded hover:bg-white/15 sm:flex">
+                <Heart aria-hidden="true" className="h-6 w-6" />
+              </Link>
+            )}
             <Link href="/notificaciones" className="relative flex min-h-11 min-w-11 items-center justify-center rounded hover:bg-white/15" aria-label={`Notificaciones${unread ? `, ${unread} sin leer` : ''}`}>
               <Bell aria-hidden="true" className="h-6 w-6" />
               <CountDot n={unread} label="" />
@@ -166,33 +206,28 @@ export function SiteHeader() {
           </div>
         </Container>
 
-        <Container className="flex items-center gap-4 pb-2 text-sm">
+        <Container className="flex min-h-10 items-center gap-4 pb-1.5 text-sm">
           {role === 'client' && (
-            <Link href="/evento" className="flex min-h-9 min-w-0 items-center gap-1 rounded text-white/90 hover:text-white">
+            <Link href="/evento" className="flex min-h-9 min-w-0 items-center gap-1.5 rounded text-white/90 hover:text-white">
               <MapPin aria-hidden="true" className="h-4 w-4 shrink-0" />
               <span className="truncate">{state.draft ? `Tu evento en ${state.draft.commune}, listas a las ${state.draft.readyBy}` : 'Arma tu evento: lugar, fecha y quiénes se preparan'}</span>
             </Link>
           )}
-          <nav aria-label="Principal" className="ml-auto hidden items-center gap-4 md:flex">
-            {role === 'client' &&
-              CATEGORY_GROUPS.map((g) => (
-                <Link key={g} href={`/buscar?g=${encodeURIComponent(g)}`} className="text-white/90 hover:text-white hover:underline">
-                  {g}
-                </Link>
-              ))}
-            {links.map((l) => (
+          <nav aria-label="Tu cuenta" className="ml-auto hidden shrink-0 items-center gap-5 md:flex">
+            {links.filter((l) => l.href !== '/favoritos').map((l) => (
               <Link key={l.href} href={l.href} className="text-white/90 hover:text-white hover:underline">
                 {l.label}
               </Link>
             ))}
-            {role === 'client' && (
-              <Link href="/favoritos" aria-label="Favoritos" className="text-white/90 hover:text-white">
-                <Heart aria-hidden="true" className="h-4 w-4" />
-              </Link>
-            )}
           </nav>
         </Container>
       </header>
+
+      {role === 'client' && (
+        <Suspense fallback={<ServicesBar active={null} />}>
+          <ServicesNav />
+        </Suspense>
+      )}
 
       {menu && (
         <div className="fixed inset-0 z-50 md:hidden" id="mobile-menu">
@@ -205,7 +240,7 @@ export function SiteHeader() {
               </button>
             </div>
             <ul className="divide-y divide-line">
-              {[...links, ...(role === 'client' ? [{ href: '/evento', label: 'Mi evento' }, ...CATEGORY_GROUPS.map((g) => ({ href: `/buscar?g=${encodeURIComponent(g)}`, label: g }))] : []), { href: '/perfiles', label: 'Cómo cambian los perfiles vs. Eatopía' }, ...(state.signedIn ? [] : [{ href: '/ingresar', label: 'Ingresar o crear cuenta' }])].map((l) => (
+              {[...links, ...(role === 'client' ? [{ href: '/evento', label: 'Mi evento' }] : []), { href: '/perfiles', label: 'Cómo cambian los perfiles vs. Eatopía' }, ...(state.signedIn ? [] : [{ href: '/ingresar', label: 'Ingresar o crear cuenta' }])].map((l) => (
                 <li key={l.href + l.label}>
                   <Link href={l.href} className="flex min-h-12 items-center">
                     {l.label}
