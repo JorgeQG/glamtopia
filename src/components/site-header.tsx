@@ -7,6 +7,7 @@ import { Bell, CalendarCheck, Heart, MapPin, Menu, Search, X } from 'lucide-reac
 import { CATEGORY_GROUPS } from '@/lib/domain/catalog';
 import { eventLines } from '@/lib/domain/event';
 import { useStore } from '@/lib/store';
+import { LogoMark } from './logo';
 import { SERVICE_ICON } from './service-icons';
 import { Container } from './ui';
 
@@ -161,9 +162,10 @@ export function SiteHeader() {
     <>
       <AccountBar />
       <header className="bg-brand text-white">
-        <Container className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 py-2.5 md:grid-cols-[180px_minmax(0,620px)_1fr] md:gap-x-6">
-          <Link href="/" className="col-start-1 row-start-1 text-2xl font-bold tracking-tight">
-            glamtopía
+        <Container className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 py-2.5 md:grid-cols-[200px_minmax(0,620px)_1fr] md:gap-x-6">
+          <Link href="/" aria-label="Glamtopía, inicio" className="col-start-1 row-start-1 flex min-h-11 items-center gap-1.5 text-2xl font-bold tracking-tight">
+            <LogoMark className="h-9 w-9 shrink-0" />
+            <span aria-hidden="true">glamtopía</span>
           </Link>
 
           <form onSubmit={submit} role="search" className="col-span-3 col-start-1 row-start-2 flex md:col-span-1 md:col-start-2 md:row-start-1">
