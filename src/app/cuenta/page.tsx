@@ -10,8 +10,8 @@ import { categoryLabel } from '@/lib/domain/catalog';
 import { clp } from '@/lib/domain/pricing';
 import type { Booking } from '@/lib/domain/types';
 import { photoFor } from '@/lib/data/photos';
-import { DEMO_CLIENT } from '@/lib/data/seed';
 import { useStore } from '@/lib/store';
+import { SignInFirst } from '@/components/sign-in-first';
 
 const LIVE = ['pending_payment', 'confirmed', 'acknowledged', 'trial_pending', 'in_progress', 'disputed'];
 
@@ -59,7 +59,8 @@ function Account() {
   const sp = useSearchParams();
   const [tab, setTab] = useState<'next' | 'past'>('next');
   if (!ready) return <Loading label="Cargando tus reservas…" />;
-  const mine = state.bookings.filter((b) => b.clientId === DEMO_CLIENT.id);
+  if (!state.signedIn) return <SignInFirst next="/cuenta" />;
+  const mine = state.bookings.filter((b) => b.clientId === state.userId);
   const next = mine.filter((b) => LIVE.includes(b.status));
   const past = mine.filter((b) => !LIVE.includes(b.status));
   const list = tab === 'next' ? next : past;

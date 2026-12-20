@@ -3,12 +3,13 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { BookingFacts, StatusBadge } from '@/components/booking-summary';
+import { BookingFacts, StatusBadge, fmtDate } from '@/components/booking-summary';
 import { shortName } from '@/components/cards';
 import { Badge, Box, Button, Container, Empty, Loading, Photo, Stars } from '@/components/ui';
 import { venueLabel } from '@/lib/domain/catalog';
 import { clp } from '@/lib/domain/pricing';
 import type { Booking } from '@/lib/domain/types';
+import { SignInFirst } from '@/components/sign-in-first';
 import { useStore } from '@/lib/store';
 
 const SECTIONS = [
@@ -39,6 +40,8 @@ function Admin() {
   const sp = useSearchParams();
   const s = (SECTIONS.some((x) => x.id === sp.get('s')) ? sp.get('s') : 'hoy') as SectionId;
   if (!ready) return <Loading label="Cargando el panel del equipo…" />;
+  if (!state.signedIn) return <SignInFirst next="/admin" title="Ingresa con tu cuenta del equipo" />;
+  if (state.role !== 'admin') return <Container className="py-10"><Empty title="Esta sección es solo para el equipo de Glamtopía" /></Container>;
 
   const proName = (id: string) => state.pros.find((p) => p.id === id)?.name ?? '';
   const toVerify = state.pros.filter((p) => p.verification === 'in_review');
@@ -109,7 +112,7 @@ function Admin() {
               </Box>
               <Box>
                 <h2 className="mb-2 text-lg font-semibold">Actividad del equipo</h2>
-                {state.adminLog.length === 0 ? <p className="text-sm text-ink-soft">Sin actividad todavía en esta demo.</p> : (
+                {state.adminLog.length === 0 ? <p className="text-sm text-ink-soft">Sin actividad todavía.</p> : (
                   <ul className="space-y-1 text-sm">{state.adminLog.slice(0, 10).map((l, i) => <li key={i}><span className="text-ink-soft">{new Date(l.at).toLocaleString('es-CL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span> · {l.text}</li>)}</ul>
                 )}
               </Box>
@@ -134,7 +137,22 @@ function Admin() {
                   <div className="grid gap-4 md:grid-cols-2">
                     <div className="text-sm">
                       <p className="mb-1 font-semibold">Documentos</p>
-                      <ul>{p.documents.map((d) => <li key={d.id}>{d.label}</li>)}</ul>
+                      <ul>
+                        {p.documents.map((d) => (
+                          <li key={d.id}>
+                            <button
+                              className="link min-h-9 text-left"
+                              onClick={async () => {
+                                const url = await store.documentUrl(d.id);
+                                if (url) window.open(url, '_blank', 'noopener');
+                              }}
+                            >
+                              {d.label}
+                            </button>
+                          </li>
+                        ))}
+                        {p.documents.length === 0 && <li className="text-ink-soft">Sin documentos</li>}
+                      </ul>
                       <p className="mt-3 font-semibold">Antes de aprobar</p>
                       <p className="text-ink-soft">Identidad y antecedentes · estudios o experiencia · fotos propias (búsqueda inversa de imagen) · protocolo de higiene · cuenta bancaria a su nombre.</p>
                     </div>
@@ -186,7 +204,7 @@ function Admin() {
                     <StatusBadge b={b} />
                   </div>
                   <BookingFacts b={b} money="admin" />
-                  {b.status === 'confirmed' && <p className="mt-3 text-sm text-warn">Sin confirmar por la profesional. Plazo: {b.ackDeadline}. Si vence, llamarla y registrar la falta.</p>}
+                  {b.status === 'confirmed' && <p className="mt-3 text-sm text-warn">Sin confirmar por la profesional. Plazo: {fmtDate(b.ackDeadline).toLowerCase()}. Si vence, llamarla y registrar la falta.</p>}
                 </Box>
               ))}
             </>

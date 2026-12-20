@@ -12,7 +12,7 @@ export default function Notifications() {
   const unreadIds = mine.filter((n) => !n.read).map((n) => n.id);
 
   // Se marcan leídas al salir de la página, para que al entrar se distingan las nuevas.
-  useEffect(() => () => markRead(role, role === 'pro' ? state.currentProId : undefined), [role, state.currentProId, markRead]);
+  useEffect(() => () => markRead(), [role, state.currentProId, markRead]);
 
   if (!ready) return <Loading label="Cargando notificaciones…" />;
   return (

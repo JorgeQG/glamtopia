@@ -106,12 +106,12 @@ export function Loading({ label }: { label: string }) {
 }
 
 /** Foto de muestra: siempre con su rótulo mientras no haya fotos reales. */
-export function Photo({ src, alt, className = '', priority = false, ratio = '4 / 5', label = true }: { src: string; alt: string; className?: string; priority?: boolean; ratio?: string; label?: boolean }) {
+export function Photo({ src, alt, className = '', priority = false, ratio = '4 / 5', label }: { src: string; alt: string; className?: string; priority?: boolean; ratio?: string; label?: boolean }) {
   return (
     <div className={`relative overflow-hidden bg-[#e4e0e2] ${className}`} style={{ aspectRatio: ratio }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={src} alt={alt} width={800} height={1000} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : 'auto'} className="absolute inset-0 h-full w-full object-cover" />
-      {label && <span className="absolute bottom-1.5 left-1.5 rounded bg-black/65 px-1.5 py-0.5 text-[10px] font-medium text-white">Imagen de muestra</span>}
+      {(label ?? src.startsWith('/muestras/')) && <span className="absolute bottom-1.5 left-1.5 rounded bg-black/65 px-1.5 py-0.5 text-[10px] font-medium text-white">Imagen de muestra</span>}
     </div>
   );
 }

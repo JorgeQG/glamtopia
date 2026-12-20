@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { shortName } from '@/components/cards';
 import { Agenda, Bookings, Coverage, Finances, Profile, Questions, ReputationSection, Rules, Services, Summary } from '@/components/panel-sections';
 import { Badge, Container, Empty, LinkButton, Loading } from '@/components/ui';
+import { SignInFirst } from '@/components/sign-in-first';
 import { useCurrentPro, useStore } from '@/lib/store';
 
 const SECTIONS = [
@@ -28,6 +29,7 @@ function Panel() {
   const sp = useSearchParams();
   const s = (SECTIONS.some((x) => x.id === sp.get('s')) ? sp.get('s') : 'resumen') as SectionId;
   if (!ready) return <Loading label="Cargando tu panel…" />;
+  if (!state.signedIn) return <SignInFirst next="/panel" title="Ingresa a tu panel de profesional" />;
   if (!pro)
     return (
       <Container className="py-10">
@@ -54,10 +56,14 @@ function Panel() {
               Ver mi página pública
             </Link>
           )}
-          <label htmlFor="as-pro" className="text-ink-soft">Demo: ver como</label>
-          <select id="as-pro" className="field !w-auto !min-h-10 !py-1 text-sm" value={pro.id} onChange={(e) => setCurrentPro(e.target.value)}>
-            {[pro, ...others].map((p) => <option key={p.id} value={p.id}>{shortName(p.name)}</option>)}
-          </select>
+          {state.role === 'admin' && (
+            <>
+              <label htmlFor="as-pro" className="text-ink-soft">Equipo: ver como</label>
+              <select id="as-pro" className="field !w-auto !min-h-10 !py-1 text-sm" value={pro.id} onChange={(e) => setCurrentPro(e.target.value)}>
+                {[pro, ...others].map((p) => <option key={p.id} value={p.id}>{shortName(p.name)}</option>)}
+              </select>
+            </>
+          )}
         </div>
       </div>
 

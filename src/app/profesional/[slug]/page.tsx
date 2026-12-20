@@ -142,7 +142,7 @@ function BuyBox({ pro }: { pro: Pro }) {
   const router = useRouter();
   const q = state.draft;
   const lines = q ? linesFor(pro, eventLines(q)) : [];
-  const r = useMemo(() => (q && lines.length ? evaluate(pro, subQuery(q, new Set(lines.map((l) => l.key))), state.bookings) : null), [q, lines, pro, state.bookings]);
+  const r = useMemo(() => (q && lines.length ? evaluate(pro, subQuery(q, new Set(lines.map((l) => l.key))), state.calendar) : null), [q, lines, pro, state.calendar]);
   const takenByOthers = lines.filter((l) => state.assignments[l.key] && state.assignments[l.key] !== pro.id).length;
   const already = lines.length > 0 && lines.every((l) => state.assignments[l.key] === pro.id);
   const from = fromPrice(pro);

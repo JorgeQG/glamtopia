@@ -1,7 +1,7 @@
 'use client';
 
 import { use, useState } from 'react';
-import { BookingFacts, CalendarButton, Chat, StatusBadge, StatusTracker } from '@/components/booking-summary';
+import { BookingFacts, CalendarButton, Chat, StatusBadge, StatusTracker, fmtDate } from '@/components/booking-summary';
 import { Timeline } from '@/components/timeline';
 import { Box, Button, Container, Crumbs, Empty, Field, LinkButton, Loading } from '@/components/ui';
 import { SPACE_NEEDS, venueLabel } from '@/lib/domain/catalog';
@@ -39,7 +39,7 @@ export default function ProBooking({ params }: { params: Promise<{ id: string }>
         {b.status === 'confirmed' && (
           <Box className="space-y-3">
             <h2 className="text-lg font-semibold">Confirma que recibiste la información</h2>
-            <p className="text-sm">La clienta ya pagó. Tienes plazo hasta el final del {b.ackDeadline}. Si no confirmas, recibes una falta.</p>
+            <p className="text-sm">La clienta ya pagó. Tienes plazo hasta el final del {fmtDate(b.ackDeadline).toLowerCase()}. Si no confirmas, recibes una falta.</p>
             {!rejecting ? (
               <div className="flex flex-wrap gap-2">
                 <Button onClick={() => store.acknowledge(b.id)}>Confirmar reserva</Button>

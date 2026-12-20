@@ -2,7 +2,11 @@
 
 Marketplace chileno de **maquillaje, peluquería, peinados, uñas, cejas y pestañas, y barbería** que van a donde la clienta se prepara: **domicilio, hotel, centro de eventos o empresa/set**. Construido a partir de cómo está hecho Eatopía (chefs a domicilio): mismo stack (Next.js 15, TypeScript estricto, Tailwind v4), mismas reglas de dinero y la misma máquina de estados, adaptadas al rubro. La interfaz tiene estructura de tienda tipo marketplace con la marca propia de Glamtopía (ver [`DESIGN.md`](DESIGN.md)).
 
-**Es un prototipo navegable**: los datos viven en el navegador (`localStorage`), el pago es simulado y las profesionales, opiniones y fotos son de muestra (las fotos están generadas con IA y rotuladas como "Imagen de muestra"). La base de datos ya existe en Supabase con el esquema de [`supabase/migrations/0001_initial_schema.sql`](supabase/migrations/0001_initial_schema.sql) (tablas, RLS, funciones y buckets), pero las pantallas todavía usan los datos de demo. `/api/salud` comprueba la conexión.
+**Sitio de pruebas conectado a Supabase**: cuentas reales (correo y contraseña), reservas, chat, avisos, postulaciones con fotos y documentos, y panel del equipo leen y escriben en la base. El pago es simulado (no hay pasarela conectada). Las profesionales marcadas "(muestra)" son ficticias y no tienen cuenta, así que sus reservas nadie las confirma.
+
+Base de datos: [`0001_initial_schema.sql`](supabase/migrations/0001_initial_schema.sql) (tablas, RLS, buckets) y [`0002_app_functions.sql`](supabase/migrations/0002_app_functions.sql) (reserva con precio calculado en la base, cambios de estado, avisos automáticos, acciones del equipo). `seed_sample_pros.sql` se genera con `npx tsx scripts/sample-pros-sql.ts`.
+
+Para correrlo en local, copia `.env.example` a `.env.local` y completa la URL y la clave publicable del proyecto. El rol de equipo (admin) se asigna desde SQL; nadie puede dárselo a sí mismo.
 
 Para conectarla en local, copia `.env.example` a `.env.local` y completa la URL y la clave publicable del proyecto.
 

@@ -6,51 +6,61 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Bell, CalendarCheck, Heart, MapPin, Menu, Search, X } from 'lucide-react';
 import { CATEGORY_GROUPS } from '@/lib/domain/catalog';
 import { eventLines } from '@/lib/domain/event';
-import type { Role } from '@/lib/domain/types';
 import { useStore } from '@/lib/store';
 import { Container } from './ui';
 
-const ROLES: { id: Role; label: string; home: string }[] = [
-  { id: 'client', label: 'Cliente', home: '/' },
-  { id: 'pro', label: 'Profesional', home: '/panel' },
-  { id: 'admin', label: 'Equipo', home: '/admin' },
-];
-
-function DemoBar() {
-  const { state, setRole, reset } = useStore();
+function AccountBar() {
+  const { state, ready, signOut, clearError } = useStore();
   const router = useRouter();
+  const path = usePathname();
+  const roleLabel = state.role === 'admin' ? 'Equipo' : state.role === 'pro' ? 'Profesional' : 'Cliente';
   return (
-    <div className="bg-ink text-white">
-      <Container className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-1.5 text-xs">
-        <p>Demostración con datos ficticios. Ver como:</p>
-        <div className="flex items-center gap-1" role="group" aria-label="Perfil de la demostración">
-          {ROLES.map((r) => (
-            <button
-              key={r.id}
-              aria-pressed={state.role === r.id}
-              className={`min-h-8 rounded px-2.5 ${state.role === r.id ? 'bg-white font-semibold text-ink' : 'text-white/85 hover:bg-white/15'}`}
-              onClick={() => {
-                setRole(r.id);
-                router.push(r.home);
-              }}
-            >
-              {r.label}
+    <>
+      <div className="bg-ink text-white">
+        <Container className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-1.5 text-xs">
+          <p>Sitio de pruebas: los pagos son simulados y las fichas marcadas "muestra" son ficticias.</p>
+          {ready && (
+            <div className="flex items-center gap-2">
+              {state.signedIn ? (
+                <>
+                  <span className="text-white/85">
+                    {state.userName || state.email} · {roleLabel}
+                  </span>
+                  <button
+                    className="min-h-8 rounded px-2.5 underline hover:bg-white/15"
+                    onClick={async () => {
+                      await signOut();
+                      router.push('/');
+                    }}
+                  >
+                    Salir
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Link href={`/ingresar?next=${encodeURIComponent(path)}`} className="flex min-h-8 items-center rounded px-2.5 font-semibold hover:bg-white/15">
+                    Ingresar
+                  </Link>
+                  <Link href={`/ingresar?modo=crear&next=${encodeURIComponent(path)}`} className="flex min-h-8 items-center rounded px-2.5 underline hover:bg-white/15">
+                    Crear cuenta
+                  </Link>
+                </>
+              )}
+            </div>
+          )}
+        </Container>
+      </div>
+      {state.error && (
+        <div role="alert" className="bg-bad-soft text-bad">
+          <Container className="flex items-start justify-between gap-3 py-2 text-sm">
+            <p>{state.error}</p>
+            <button className="min-h-8 shrink-0 rounded px-2 font-semibold underline" onClick={clearError}>
+              Cerrar
             </button>
-          ))}
-          <button
-            className="min-h-8 rounded px-2.5 text-white/85 underline hover:bg-white/15"
-            onClick={() => {
-              if (confirm('¿Volver los datos de la demo a como estaban al principio?')) {
-                reset();
-                router.push('/');
-              }
-            }}
-          >
-            Reiniciar demo
-          </button>
+          </Container>
         </div>
-      </Container>
-    </div>
+      )}
+    </>
   );
 }
 
@@ -85,7 +95,7 @@ export function SiteHeader() {
   }, [menu]);
 
   const role = state.role;
-  const unread = state.notifications.filter((n) => !n.read && n.to === role && (role !== 'pro' || n.proId === state.currentProId)).length;
+  const unread = state.notifications.filter((n) => !n.read).length;
   const eventCount = state.draft ? eventLines(state.draft).length : 0;
   const assigned = Object.keys(state.assignments).length;
 
@@ -114,7 +124,7 @@ export function SiteHeader() {
 
   return (
     <>
-      <DemoBar />
+      <AccountBar />
       <header className="bg-brand text-white">
         <Container className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 py-2.5 md:grid-cols-[180px_minmax(0,620px)_1fr] md:gap-x-6">
           <Link href="/" className="col-start-1 row-start-1 text-2xl font-bold tracking-tight">
@@ -195,7 +205,7 @@ export function SiteHeader() {
               </button>
             </div>
             <ul className="divide-y divide-line">
-              {[...links, ...(role === 'client' ? [{ href: '/evento', label: 'Mi evento' }, ...CATEGORY_GROUPS.map((g) => ({ href: `/buscar?g=${encodeURIComponent(g)}`, label: g }))] : []), { href: '/perfiles', label: 'Cómo cambian los perfiles vs. Eatopía' }].map((l) => (
+              {[...links, ...(role === 'client' ? [{ href: '/evento', label: 'Mi evento' }, ...CATEGORY_GROUPS.map((g) => ({ href: `/buscar?g=${encodeURIComponent(g)}`, label: g }))] : []), { href: '/perfiles', label: 'Cómo cambian los perfiles vs. Eatopía' }, ...(state.signedIn ? [] : [{ href: '/ingresar', label: 'Ingresar o crear cuenta' }])].map((l) => (
                 <li key={l.href + l.label}>
                   <Link href={l.href} className="flex min-h-12 items-center">
                     {l.label}

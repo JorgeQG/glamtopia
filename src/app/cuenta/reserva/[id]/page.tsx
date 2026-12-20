@@ -8,8 +8,8 @@ import { Timeline } from '@/components/timeline';
 import { Box, Button, Container, Crumbs, Empty, Field, LinkButton, Loading } from '@/components/ui';
 import { clp, refundRate } from '@/lib/domain/pricing';
 import type { Booking, IncidentKind } from '@/lib/domain/types';
-import { DEMO_CLIENT } from '@/lib/data/seed';
 import { useStore } from '@/lib/store';
+import { SignInFirst } from '@/components/sign-in-first';
 
 const INCIDENTS: { id: IncidentKind; label: string }[] = [
   { id: 'allergic_reaction', label: 'Reacción alérgica o irritación' },
@@ -61,13 +61,12 @@ function ReviewForm({ b }: { b: Booking }) {
   const { review } = useStore();
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState('');
-  const [photo, setPhoto] = useState(false);
   return (
     <form
       className="space-y-3"
       onSubmit={(e) => {
         e.preventDefault();
-        if (rating && comment.trim().length >= 10) review(b.id, rating, comment.trim(), photo);
+        if (rating && comment.trim().length >= 10) review(b.id, rating, comment.trim());
       }}
     >
       <h2 className="text-lg font-semibold">¿Cómo te fue?</h2>
@@ -84,10 +83,6 @@ function ReviewForm({ b }: { b: Booking }) {
       <Field label="Tu opinión" htmlFor="rev" hint="Al menos 10 caracteres. Se publica con tu nombre y la inicial de tu apellido.">
         <textarea id="rev" className="field" rows={3} value={comment} onChange={(e) => setComment(e.target.value)} />
       </Field>
-      <label className="flex min-h-11 items-center gap-2 text-sm">
-        <input type="checkbox" className="h-5 w-5 accent-[var(--color-brand)]" checked={photo} onChange={(e) => setPhoto(e.target.checked)} />
-        Agregar foto del resultado (todas las que aparecen dieron permiso)
-      </label>
       <Button type="submit" disabled={!rating || comment.trim().length < 10}>
         Publicar opinión
       </Button>
@@ -102,7 +97,8 @@ export default function BookingDetail({ params }: { params: Promise<{ id: string
   const [issue, setIssue] = useState<IncidentKind | null>(null);
   const [issueText, setIssueText] = useState('');
   if (!ready) return <Loading label="Cargando la reserva…" />;
-  const b = state.bookings.find((x) => x.id === id && x.clientId === DEMO_CLIENT.id);
+  if (!state.signedIn) return <SignInFirst next={`/cuenta/reserva/${id}`} />;
+  const b = state.bookings.find((x) => x.id === id && x.clientId === state.userId);
   if (!b)
     return (
       <Container className="py-10">

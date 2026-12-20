@@ -10,7 +10,12 @@ import { photoFor } from '@/lib/data/photos';
 import { useStore } from '@/lib/store';
 import { Photo, Stars } from './ui';
 
-export const shortName = (name: string) => `${name.split(' ')[0]} ${name.split(' ')[1]?.[0] ?? ''}.`;
+/** "Camila R."; las fichas de muestra lo dicen siempre. */
+export const shortName = (name: string) => {
+  const sample = name.includes('(muestra)');
+  const [first, last] = name.replace('(muestra)', '').trim().split(/\s+/);
+  return `${first}${last ? ` ${last[0]}.` : ''}${sample ? ' (muestra)' : ''}`;
+};
 
 export function FavoriteButton({ proId, className = '' }: { proId: string; className?: string }) {
   const { state, toggleFavorite } = useStore();

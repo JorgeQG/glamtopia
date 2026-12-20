@@ -82,7 +82,7 @@ function EventPage() {
   const template = fromTemplate(sp.get('plantilla'), state.draft);
   const q = state.draft;
 
-  const parts = useMemo(() => (q ? planEvent(state.pros, q, state.assignments, state.bookings) : []), [q, state.pros, state.assignments, state.bookings]);
+  const parts = useMemo(() => (q ? planEvent(state.pros, q, state.assignments, state.calendar) : []), [q, state.pros, state.assignments, state.calendar]);
   const missing = useMemo(() => (q ? unassigned(q, state.assignments) : []), [q, state.assignments]);
 
   const candidates = useMemo(() => {
@@ -94,7 +94,7 @@ function EventPage() {
       if (Object.values(state.assignments).includes(pro.id)) continue;
       const lines = linesFor(pro, missing);
       if (!lines.length) continue;
-      const result = evaluate(pro, subQuery(q, new Set(lines.map((l) => l.key))), state.bookings);
+      const result = evaluate(pro, subQuery(q, new Set(lines.map((l) => l.key))), state.calendar);
       if (!result.ok) {
         rejected.push({ pro, reason: REJECTION_LABEL[result.reason] });
         continue;
@@ -103,7 +103,7 @@ function EventPage() {
     }
     const byScore = (a: Candidate, b: Candidate) => (b.result.ok ? b.result.match.score : 0) - (a.result.ok ? a.result.match.score : 0);
     return { all: all.sort(byScore), partial: partial.sort((a, b) => b.lines.length - a.lines.length || byScore(a, b)), rejected };
-  }, [q, missing, state.pros, state.assignments, state.bookings]);
+  }, [q, missing, state.pros, state.assignments, state.calendar]);
 
   if (!ready) return <Loading label="Cargando tu evento…" />;
 

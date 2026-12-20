@@ -14,7 +14,6 @@ import type { Booking, Pro } from '@/lib/domain/types';
 import { useStore } from '@/lib/store';
 
 const DAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
-const SAMPLES = ['novia-maquillaje', 'novia-peinado', 'cortejo', 'piel-madura', 'rizos', 'ondas', 'editorial', 'unas-francesa', 'unas-nude', 'barberia', 'peinado-nina'];
 
 export function readiness(p: Pro) {
   const steps = [
@@ -522,7 +521,8 @@ export function Rules({ pro }: { pro: Pro }) {
 }
 
 export function Profile({ pro }: { pro: Pro }) {
-  const { updatePro } = useStore();
+  const { updatePro, uploadPhoto } = useStore();
+  const [uploading, setUploading] = useState(false);
   const up = (patch: Partial<Pro>) => updatePro(pro.id, patch);
   const [picking, setPicking] = useState(false);
   return (
@@ -557,16 +557,23 @@ export function Profile({ pro }: { pro: Pro }) {
         </div>
         {picking && (
           <div className="mb-4 rounded-[var(--radius-box)] bg-page p-3">
-            <p className="mb-2 text-sm">En la demo eliges una foto de muestra; queda en revisión del equipo.</p>
-            <ul className="grid grid-cols-4 gap-2 sm:grid-cols-6">
-              {SAMPLES.map((s) => (
-                <li key={s}>
-                  <button aria-label={`Agregar foto ${s.replace('-', ' ')}`} className="block w-full overflow-hidden rounded hover:ring-2 hover:ring-brand" onClick={() => { up({ portfolio: [...pro.portfolio, { id: `pf${Date.now()}`, caption: 'Foto nueva', category: pro.services[0]?.category ?? 'makeup_social', src: `/muestras/${s}.jpg`, approved: false }] }); setPicking(false); }}>
-                    <Photo src={`/muestras/${s}.jpg`} alt="" ratio="1 / 1" label={false} />
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <label htmlFor="new-photo" className="mb-2 block text-sm">Sube una foto de tu trabajo (hasta 10 MB). Queda en revisión del equipo antes de publicarse.</label>
+            <input
+              id="new-photo"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              disabled={uploading}
+              className="block w-full text-sm file:mr-3 file:min-h-11 file:rounded file:border-0 file:bg-brand-soft file:px-4 file:font-semibold file:text-brand-dark"
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                if (!f || f.size > 10 * 1024 * 1024) return;
+                setUploading(true);
+                await uploadPhoto(pro.id, f, 'Foto nueva');
+                setUploading(false);
+                setPicking(false);
+              }}
+            />
+            {uploading && <p role="status" className="mt-2 text-sm text-ink-soft">Subiendo…</p>}
           </div>
         )}
         {pro.portfolio.length === 0 ? (

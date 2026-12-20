@@ -17,10 +17,10 @@ import { useStore } from '@/lib/store';
 const STEPS = ['Ingresa', 'Acceso al lugar', 'Para las profesionales', 'Pago'] as const;
 
 export default function Checkout() {
-  const { state, ready, signIn, checkout } = useStore();
+  const { state, ready, checkout } = useStore();
   const router = useRouter();
   const q = state.draft;
-  const parts = useMemo(() => (q ? planEvent(state.pros, q, state.assignments, state.bookings) : []), [q, state.pros, state.assignments, state.bookings]);
+  const parts = useMemo(() => (q ? planEvent(state.pros, q, state.assignments, state.calendar) : []), [q, state.pros, state.assignments, state.calendar]);
   const venue = state.venues.find((v) => v.type === q?.venueType && v.commune === q?.commune);
   const [step, setStep] = useState(state.signedIn ? 1 : 0);
   const [access, setAccess] = useState<VenueAccess>({ venueName: venue?.name ?? '', address: '', roomOrArea: '', onSiteContact: '', accessNotes: venue?.accessRules ?? '' });
@@ -31,6 +31,7 @@ export default function Checkout() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [paying, setPaying] = useState(false);
 
+  if (ready && state.signedIn && step === 0) setStep(1);
   if (!ready) return <Loading label="Preparando el pago…" />;
   const total = eventTotal(parts);
   if (!q || !total.ok || unassigned(q, state.assignments).length > 0) {
@@ -82,16 +83,10 @@ export default function Checkout() {
             <div className="space-y-4">
               <h1 className="text-2xl font-semibold">Ingresa para reservar</h1>
               <p className="text-sm text-ink-soft">Tu evento queda guardado. Usamos tu cuenta para avisarte cuando la profesional confirme y para que puedas escribirle.</p>
-              <Button
-                variant="outline"
-                className="w-full sm:w-auto"
-                onClick={() => {
-                  signIn();
-                  setStep(1);
-                }}
-              >
-                Continuar con Google (simulado en la demo)
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                <LinkButton href="/ingresar?next=/checkout">Ingresar</LinkButton>
+                <LinkButton href="/ingresar?modo=crear&next=/checkout" variant="outline">Crear cuenta</LinkButton>
+              </div>
             </div>
           )}
 
@@ -204,10 +199,11 @@ export default function Checkout() {
                 </Button>
                 <Button
                   disabled={!accepted || paying}
-                  onClick={() => {
+                  onClick={async () => {
                     setPaying(true);
-                    checkout(parts, access, [allergies ? `ALERGIAS: ${notes}` : notes].join(''), payFull);
-                    router.push('/cuenta?pagado=1');
+                    const eventId = await checkout(parts, access, [allergies ? `ALERGIAS: ${notes}` : notes].join(''), payFull);
+                    if (eventId) router.push('/cuenta?pagado=1');
+                    else setPaying(false);
                   }}
                 >
                   <Lock aria-hidden="true" className="h-4 w-4" /> {paying ? 'Procesando…' : `Pagar ${clp(nowPay)}`}

@@ -1,20 +1,21 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Box, Button, Container, Crumbs, Field, Photo } from '@/components/ui';
+import { Box, Button, Container, Crumbs, Field, Loading, Photo } from '@/components/ui';
+import { SignInFirst } from '@/components/sign-in-first';
 import { CATEGORY_GROUPS, COMMUNES, SERVICE_CATEGORIES, VENUE_TYPES, type Commune, type ServiceCategoryId, type VenueType } from '@/lib/domain/catalog';
 import { MAX_COMMISSION, MIN_COMMISSION } from '@/lib/domain/pricing';
 import type { Pro } from '@/lib/domain/types';
 import { useStore } from '@/lib/store';
 
 const STEPS = ['Tus datos', 'Qué haces', 'Dónde y cuándo', 'Portafolio y documentos', 'Pagos y condiciones'] as const;
-const SAMPLES = ['novia-maquillaje', 'novia-peinado', 'cortejo', 'piel-madura', 'rizos', 'ondas', 'editorial', 'unas-francesa', 'unas-nude', 'barberia', 'peinado-nina'];
 const DAYS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 const DOCS = ['Cédula de identidad', 'Certificado de antecedentes', 'Certificado de estudios o carta de experiencia'] as const;
 
 export default function Register() {
-  const { registerPro } = useStore();
+  const { state, ready, registerPro } = useStore();
+  const [sending, setSending] = useState(false);
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [errors, setErrors] = useState<string[]>([]);
@@ -31,8 +32,8 @@ export default function Register() {
     days: [1, 2, 3, 4, 5, 6] as number[],
     from: 8,
     to: 20,
-    photos: [] as string[],
-    docs: {} as Record<string, string>,
+    photos: [] as File[],
+    docs: {} as Record<string, File>,
     hygiene: '',
     bank: '',
     account: '',
@@ -40,6 +41,11 @@ export default function Register() {
     accepted: false,
   });
   const up = (p: Partial<typeof d>) => setD((x) => ({ ...x, ...p }));
+  useEffect(() => {
+    if (state.userName) setD((x) => (x.name ? x : { ...x, name: state.userName }));
+  }, [state.userName]);
+  const previews = useMemo(() => d.photos.map((f) => URL.createObjectURL(f)), [d.photos]);
+  useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews]);
 
   const check = (): string[] => {
     const e: string[] = [];
@@ -59,7 +65,8 @@ export default function Register() {
       if (d.to <= d.from) e.push('La hora de término tiene que ser después de la de inicio.');
     }
     if (step === 3) {
-      if (d.photos.length < 3) e.push('Elige al menos 3 fotos de tu trabajo.');
+      if (d.photos.length < 3) e.push('Sube al menos 3 fotos de tu trabajo.');
+      if (d.photos.some((f) => f.size > 10 * 1024 * 1024)) e.push('Cada foto puede pesar hasta 10 MB.');
       if (DOCS.some((doc) => !d.docs[doc])) e.push('Adjunta los tres documentos.');
       if (d.hygiene.trim().length < 20) e.push('Cuéntanos cómo limpias y esterilizas tu kit (al menos 20 caracteres).');
     }
@@ -70,7 +77,7 @@ export default function Register() {
     return e;
   };
 
-  const next = () => {
+  const next = async () => {
     const e = check();
     setErrors(e);
     if (e.length) return;
@@ -97,7 +104,7 @@ export default function Register() {
         includes: '',
         published: true,
       })),
-      portfolio: d.photos.map((p, i) => ({ id: `pf${i}`, caption: 'Foto enviada al postular', category: Object.keys(d.services)[0] as ServiceCategoryId, src: `/muestras/${p}.jpg`, approved: false })),
+      portfolio: [],
       coverage: Object.fromEntries(d.communes.map((c) => [c, 0])),
       venueTypes: d.venueTypes,
       teamSize: d.teamSize,
@@ -117,11 +124,25 @@ export default function Register() {
       bank: { holder: d.name.trim(), bank: d.bank.trim(), account: d.account.trim(), status: 'pending' },
       acceptedTermsAt: new Date().toISOString().slice(0, 10),
     };
-    registerPro(pro);
-    router.push('/panel?postulacion=1');
+    setSending(true);
+    const ok = await registerPro(pro, d.photos, DOCS.map((label) => ({ label, file: d.docs[label]! })), d.hygiene.trim());
+    setSending(false);
+    if (ok) router.push('/panel?postulacion=1');
   };
 
   const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+
+  if (!ready) return <Loading label="Cargando…" />;
+  if (!state.signedIn) return <SignInFirst next="/registro-profesional" title="Crea tu cuenta para postular" />;
+  if (state.role === 'pro' && state.currentProId)
+    return (
+      <Container className="py-10">
+        <Box className="space-y-3 text-center">
+          <p className="text-lg font-semibold">Ya tienes una ficha de profesional</p>
+          <Button onClick={() => router.push('/panel')}>Ir a mi panel</Button>
+        </Box>
+      </Container>
+    );
 
   return (
     <Container className="max-w-3xl pb-6">
@@ -265,26 +286,39 @@ export default function Register() {
             <>
               <fieldset>
                 <legend className="mb-1 text-sm font-semibold">Fotos de tu trabajo (mínimo 3)</legend>
-                <p className="mb-2 text-xs text-ink-soft">En la demo eliges entre fotos de muestra. En la versión real subes las tuyas; el equipo revisa que sean tu trabajo y que quienes aparecen dieron permiso.</p>
-                <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-                  {SAMPLES.map((s) => {
-                    const on = d.photos.includes(s);
-                    return (
-                      <li key={s}>
-                        <button type="button" aria-pressed={on} aria-label={`Foto ${s.replace('-', ' ')}`} onClick={() => up({ photos: toggle(d.photos, s) })} className={`block w-full overflow-hidden rounded border-2 ${on ? 'border-brand' : 'border-transparent'}`}>
-                          <Photo src={`/muestras/${s}.jpg`} alt="" ratio="1 / 1" label={false} />
+                <p className="mb-2 text-xs text-ink-soft">Fotos tuyas, de trabajos reales. El equipo revisa que sean tu trabajo y que quienes aparecen dieron permiso. Hasta 10 MB cada una.</p>
+                <input
+                  id="photos"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  multiple
+                  aria-label="Subir fotos de tu trabajo"
+                  className="block w-full text-sm file:mr-3 file:min-h-11 file:rounded file:border-0 file:bg-brand-soft file:px-4 file:font-semibold file:text-brand-dark"
+                  onChange={(e) => {
+                    const files = Array.from(e.target.files ?? []);
+                    up({ photos: [...d.photos, ...files].slice(0, 12) });
+                    e.target.value = '';
+                  }}
+                />
+                {d.photos.length > 0 && (
+                  <ul className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
+                    {d.photos.map((f, i) => (
+                      <li key={`${f.name}-${i}`} className="relative">
+                        <Photo src={previews[i] ?? ''} alt={f.name} ratio="1 / 1" label={false} />
+                        <button type="button" aria-label={`Quitar ${f.name}`} className="absolute right-1 top-1 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-sm font-bold hover:text-bad" onClick={() => up({ photos: d.photos.filter((_, j) => j !== i) })}>
+                          ×
                         </button>
                       </li>
-                    );
-                  })}
-                </ul>
-                <p className="mt-1 text-xs text-ink-soft">{d.photos.length} elegidas</p>
+                    ))}
+                  </ul>
+                )}
+                <p className="mt-1 text-xs text-ink-soft">{d.photos.length} {d.photos.length === 1 ? 'foto' : 'fotos'}</p>
               </fieldset>
               <fieldset className="space-y-3">
                 <legend className="mb-1 text-sm font-semibold">Documentos</legend>
                 {DOCS.map((doc) => (
-                  <Field key={doc} label={doc} htmlFor={doc} hint={d.docs[doc] ? `Elegiste: ${d.docs[doc]} (en la demo no se sube)` : 'Foto o PDF, hasta 10 MB.'}>
-                    <input id={doc} type="file" accept="image/*,application/pdf" className="block w-full text-sm file:mr-3 file:min-h-11 file:rounded file:border-0 file:bg-brand-soft file:px-4 file:font-semibold file:text-brand-dark" onChange={(e) => up({ docs: { ...d.docs, [doc]: e.target.files?.[0]?.name ?? '' } })} />
+                  <Field key={doc} label={doc} htmlFor={doc} hint={d.docs[doc] ? `Elegiste: ${d.docs[doc]!.name}` : 'Foto o PDF, hasta 10 MB. Solo lo ve el equipo.'}>
+                    <input id={doc} type="file" accept="image/*,application/pdf" className="block w-full text-sm file:mr-3 file:min-h-11 file:rounded file:border-0 file:bg-brand-soft file:px-4 file:font-semibold file:text-brand-dark" onChange={(e) => { const f = e.target.files?.[0]; if (f) up({ docs: { ...d.docs, [doc]: f } }); }} />
                   </Field>
                 ))}
               </fieldset>
@@ -324,7 +358,7 @@ export default function Register() {
             <Button type="button" variant="outline" disabled={step === 0} onClick={() => { setErrors([]); setStep(step - 1); }}>
               Atrás
             </Button>
-            <Button type="submit">{step === STEPS.length - 1 ? 'Enviar postulación' : 'Continuar'}</Button>
+            <Button type="submit" disabled={sending}>{sending ? 'Subiendo fotos y documentos…' : step === STEPS.length - 1 ? 'Enviar postulación' : 'Continuar'}</Button>
           </div>
         </form>
       </Box>
