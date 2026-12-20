@@ -71,7 +71,7 @@ function ServicesBar({ active }: { active: string | null }) {
   return (
     <nav aria-label="Servicios" className="border-b border-line bg-white">
       <Container>
-        <ul className="grid grid-cols-6 gap-0.5 py-1 md:flex md:gap-2">
+        <ul className="grid grid-cols-6 gap-0.5 py-1 md:flex md:justify-center md:gap-4">
           {CATEGORY_GROUPS.map((g) => {
             const Icon = SERVICE_ICON[g];
             const on = active === g;
