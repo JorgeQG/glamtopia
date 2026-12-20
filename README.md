@@ -2,7 +2,9 @@
 
 Marketplace chileno de **maquillaje, peluquería, peinados, uñas, cejas y pestañas, y barbería** que van a donde la clienta se prepara: **domicilio, hotel, centro de eventos o empresa/set**. Construido a partir de cómo está hecho Eatopía (chefs a domicilio): mismo stack (Next.js 15, TypeScript estricto, Tailwind v4), mismas reglas de dinero y la misma máquina de estados, adaptadas al rubro. La interfaz tiene estructura de tienda tipo marketplace con la marca propia de Glamtopía (ver [`DESIGN.md`](DESIGN.md)).
 
-**Es un prototipo navegable**: los datos viven en el navegador (`localStorage`), el pago es simulado y las profesionales, opiniones y fotos son de muestra (las fotos están generadas con IA y rotuladas como "Imagen de muestra"). El esquema de base de datos para Supabase está como borrador en [`supabase/migrations/0001_initial_schema.sql`](supabase/migrations/0001_initial_schema.sql).
+**Es un prototipo navegable**: los datos viven en el navegador (`localStorage`), el pago es simulado y las profesionales, opiniones y fotos son de muestra (las fotos están generadas con IA y rotuladas como "Imagen de muestra"). La base de datos ya existe en Supabase con el esquema de [`supabase/migrations/0001_initial_schema.sql`](supabase/migrations/0001_initial_schema.sql) (tablas, RLS, funciones y buckets), pero las pantallas todavía usan los datos de demo. `/api/salud` comprueba la conexión.
+
+Para conectarla en local, copia `.env.example` a `.env.local` y completa la URL y la clave publicable del proyecto.
 
 ## Partir
 
@@ -46,7 +48,8 @@ Hoy (todo lo pendiente por urgencia), verificación de postulaciones y fotos, se
 | `src/components/` | Componentes compartidos |
 | `docs/perfiles.md` | Cómo cambian clienta, profesional y equipo respecto de Eatopía (también en `/perfiles`) |
 | `DESIGN.md` | Dirección visual |
-| `supabase/migrations/` | Borrador del esquema |
+| `supabase/migrations/` | Esquema aplicado en Supabase (`seed.sql`: recintos ficticios) |
+| `src/lib/supabase/` | Clientes de Supabase para navegador y servidor |
 
 ## Para llevarlo a producción
 
