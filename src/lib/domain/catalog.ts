@@ -18,16 +18,21 @@ export const SERVICE_CATEGORIES = [
   { id: 'hair_cut', label: 'Corte', group: 'Peluquería', baseMinutes: 40 },
   { id: 'hair_kids', label: 'Peinado infantil', group: 'Peluquería', baseMinutes: 25 },
   { id: 'barber', label: 'Barbería (corte y barba)', group: 'Barbería', baseMinutes: 40 },
+  { id: 'barber_beard', label: 'Barba con toalla caliente', group: 'Barbería', baseMinutes: 30 },
+  { id: 'barber_groom', label: 'Novio: corte, barba y grooming', group: 'Barbería', baseMinutes: 70 },
   { id: 'nails_manicure', label: 'Manicure', group: 'Uñas', baseMinutes: 40 },
   { id: 'nails_gel', label: 'Uñas gel / esmaltado permanente', group: 'Uñas', baseMinutes: 60 },
   { id: 'nails_pedicure', label: 'Pedicure', group: 'Uñas', baseMinutes: 50 },
   { id: 'brows', label: 'Perfilado de cejas', group: 'Cejas y pestañas', baseMinutes: 20 },
   { id: 'lashes', label: 'Pestañas postizas / lifting', group: 'Cejas y pestañas', baseMinutes: 35 },
+  { id: 'massage_relax', label: 'Masaje de relajación', group: 'Masajes y spa', baseMinutes: 60 },
+  { id: 'massage_deep', label: 'Masaje descontracturante', group: 'Masajes y spa', baseMinutes: 60 },
+  { id: 'spa_party', label: 'Spa para despedidas', group: 'Masajes y spa', baseMinutes: 75 },
 ] as const;
 
 export type ServiceCategoryId = (typeof SERVICE_CATEGORIES)[number]['id'];
 
-export const CATEGORY_GROUPS = ['Maquillaje', 'Peluquería', 'Barbería', 'Uñas', 'Cejas y pestañas'] as const;
+export const CATEGORY_GROUPS = ['Maquillaje', 'Peluquería', 'Barbería', 'Uñas', 'Cejas y pestañas', 'Masajes y spa'] as const;
 
 export function categoryLabel(id: ServiceCategoryId): string {
   return SERVICE_CATEGORIES.find((c) => c.id === id)?.label ?? id;
@@ -85,7 +90,7 @@ export function spaceNeedLabel(id: SpaceNeed): string {
   return SPACE_NEEDS.find((s) => s.id === id)?.label ?? id;
 }
 
-export const PARTICIPANT_ROLES = ['Novia', 'Novio', 'Madre de la novia', 'Dama de honor', 'Invitada', 'Invitado', 'Niña', 'Festejada', 'Modelo', 'Otra persona'] as const;
+export const PARTICIPANT_ROLES = ['Novia', 'Novio', 'Madre de la novia', 'Dama de honor', 'Padrino', 'Invitada', 'Invitado', 'Niña', 'Festejada', 'Festejado', 'Modelo', 'Otra persona'] as const;
 
 export const COMMUNES = [
   'Santiago', 'Providencia', 'Las Condes', 'Vitacura', 'Lo Barnechea', 'Ñuñoa', 'La Reina',

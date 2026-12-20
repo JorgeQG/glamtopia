@@ -8,6 +8,7 @@ export const GROUP_PHOTO: Record<string, string> = {
   Barbería: '/muestras/barberia.jpg',
   Uñas: '/muestras/unas-francesa.jpg',
   'Cejas y pestañas': '/muestras/editorial.jpg',
+  'Masajes y spa': '/muestras/masaje.jpg',
 };
 
 /** La mejor foto aprobada de la profesional para un servicio; si no, la de su grupo. */

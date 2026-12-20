@@ -70,7 +70,7 @@ function ServicesBar({ active }: { active: string | null }) {
   return (
     <nav aria-label="Servicios" className="border-b border-line bg-white">
       <Container>
-        <ul className="grid grid-cols-5 gap-1 py-1 md:flex md:gap-2">
+        <ul className="grid grid-cols-6 gap-0.5 py-1 md:flex md:gap-2">
           {CATEGORY_GROUPS.map((g) => {
             const Icon = SERVICE_ICON[g];
             const on = active === g;
@@ -79,7 +79,7 @@ function ServicesBar({ active }: { active: string | null }) {
                 <Link
                   href={`/buscar?g=${encodeURIComponent(g)}`}
                   aria-current={on ? 'page' : undefined}
-                  className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-[var(--radius-box)] px-1 text-center text-[11px] font-medium leading-tight hover:bg-brand-soft hover:text-brand-dark md:min-h-11 md:flex-row md:gap-2 md:px-3 md:text-sm ${on ? 'bg-brand-soft text-brand-dark' : 'text-ink'}`}
+                  className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-[var(--radius-box)] px-0.5 text-center text-[10.5px] font-medium leading-tight tracking-tight hover:bg-brand-soft hover:text-brand-dark md:min-h-11 md:flex-row md:gap-2 md:px-3 md:text-sm md:tracking-normal ${on ? 'bg-brand-soft text-brand-dark' : 'text-ink'}`}
                 >
                   <Icon className="h-6 w-6 shrink-0 text-brand md:h-5 md:w-5" />
                   {g}

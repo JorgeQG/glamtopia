@@ -7,7 +7,7 @@ import { Container } from '@/components/ui';
 
 export const metadata: Metadata = {
   title: 'Glamtopía: maquillaje, peinado y uñas en tu casa, hotel o centro de eventos',
-  description: 'Reserva maquilladoras, peluqueras, manicuristas y barberos verificados que van a donde te preparas. Precio total antes de pagar.',
+  description: 'Reserva maquilladoras, peluqueras, manicuristas, barberos y masajistas verificados que van a donde te preparas. Precio total antes de pagar.',
 };
 
 export const viewport: Viewport = { themeColor: '#b3245f', width: 'device-width', initialScale: 1 };

@@ -78,10 +78,24 @@ export function BrowsIcon(p: Props) {
   );
 }
 
+/** Piedras de masaje apiladas con una hoja. */
+export function SpaIcon(p: Props) {
+  return (
+    <svg {...base(p)}>
+      <ellipse cx="11" cy="18.6" rx="7.2" ry="2.6" />
+      <ellipse cx="11" cy="13.4" rx="5.2" ry="2.3" />
+      <ellipse cx="11" cy="8.9" rx="3.4" ry="1.9" />
+      <path d="M15.6 6.4c.7-2.2 2.6-3.6 5-3.6-.1 2.4-1.8 4.2-4.2 4.5" />
+      <path d="M15.6 6.4c.9-.4 1.8-.9 2.6-1.6" />
+    </svg>
+  );
+}
+
 export const SERVICE_ICON: Record<(typeof CATEGORY_GROUPS)[number], (p: Props) => React.JSX.Element> = {
   Maquillaje: MakeupIcon,
   Peluquería: HairIcon,
   Barbería: BarberIcon,
   Uñas: NailsIcon,
   'Cejas y pestañas': BrowsIcon,
+  'Masajes y spa': SpaIcon,
 };

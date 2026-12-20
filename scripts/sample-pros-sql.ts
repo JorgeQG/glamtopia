@@ -25,7 +25,7 @@ on conflict (slug) do nothing;`,
   for (const sv of p.services)
     out.push(`insert into pro_services (pro_id, category, name, price_per_person_clp, minutes, includes, published) values (${v}, ${s(sv.category)}, ${s(sv.name.slice(0, 40))}, ${sv.pricePerPersonClp}, ${sv.minutes}, ${s(sv.includes)}, ${sv.published}) on conflict do nothing;`);
   for (const ph of p.portfolio)
-    out.push(`insert into portfolio_photos (pro_id, storage_path, caption, category, approved_at) values (${v}, ${s(ph.src)}, ${s(ph.caption)}, ${s(ph.category)}, ${ph.approved ? 'now()' : 'null'});`);
+    out.push(`insert into portfolio_photos (pro_id, storage_path, caption, category, approved_at) select ${v}, ${s(ph.src)}, ${s(ph.caption)}, ${s(ph.category)}, ${ph.approved ? 'now()' : 'null'} where not exists (select 1 from portfolio_photos where pro_id = ${v} and storage_path = ${s(ph.src)});`);
   for (const [commune, fee] of Object.entries(p.coverage))
     out.push(`insert into pro_coverage (pro_id, commune, travel_fee_clp) values (${v}, ${s(commune)}, ${fee}) on conflict do nothing;`);
   for (const [need, price] of Object.entries(p.kit))

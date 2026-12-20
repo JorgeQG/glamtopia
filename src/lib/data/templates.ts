@@ -55,6 +55,31 @@ export const EVENT_TEMPLATES: {
     ],
   },
   {
+    id: 'despedida',
+    label: 'Despedida de soltera',
+    summary: 'spa y uñas para la festejada y sus amigas',
+    venueType: 'home',
+    readyBy: '18:00',
+    people: [
+      { label: 'Festejada', services: ['spa_party', 'nails_manicure'] },
+      { label: 'Invitada', services: ['spa_party'] },
+      { label: 'Invitada', services: ['spa_party'] },
+      { label: 'Invitada', services: ['massage_relax'] },
+    ],
+  },
+  {
+    id: 'novio',
+    label: 'Novio y padrinos',
+    summary: 'corte y barba antes de la ceremonia',
+    venueType: 'hotel',
+    readyBy: '15:00',
+    people: [
+      { label: 'Novio', services: ['barber_groom'], hairLength: 'short' },
+      { label: 'Padrino', services: ['barber'], hairLength: 'short' },
+      { label: 'Padrino', services: ['barber_beard'], hairLength: 'short' },
+    ],
+  },
+  {
     id: 'hotel',
     label: 'Fiesta en hotel',
     summary: 'tres amigas antes de salir',

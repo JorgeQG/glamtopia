@@ -31,7 +31,8 @@ export function serviceMinutes(p: Participant, category: ServiceCategoryId, offe
   return Math.round((base * hairFactor(p, category)) / 5) * 5;
 }
 
-const ORDER: Record<string, number> = { Maquillaje: 0, 'Cejas y pestañas': 1, Peluquería: 2, Barbería: 2, Uñas: 3 };
+// Masajes y spa van primero: el aceite arruina maquillaje y peinado si se hace después.
+const ORDER: Record<string, number> = { 'Masajes y spa': -1, Maquillaje: 0, 'Cejas y pestañas': 1, Peluquería: 2, Barbería: 2, Uñas: 3 };
 
 function orderOf(category: ServiceCategoryId): number {
   const group = SERVICE_CATEGORIES.find((c) => c.id === category)?.group ?? 'Maquillaje';

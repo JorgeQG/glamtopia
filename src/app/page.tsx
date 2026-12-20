@@ -22,7 +22,7 @@ export default function Home() {
       <section className="bg-white">
         <Container className="grid grid-cols-1 items-center gap-6 py-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] md:py-10">
           <div>
-            <h1 className="text-3xl font-bold leading-tight sm:text-4xl">Maquillaje, peinado y uñas donde te preparas</h1>
+            <h1 className="text-3xl font-bold leading-tight sm:text-4xl">Maquillaje, peinado, uñas y masajes donde te preparas</h1>
             <p className="mt-3 max-w-lg text-ink-soft">
               Tu casa, tu hotel o el centro de eventos. Dinos a qué hora tienen que estar todas listas y te mostramos quién llega a tiempo y cuánto cuesta todo, traslado incluido.
             </p>
@@ -39,7 +39,7 @@ export default function Home() {
 
       <Container className="py-6">
         <h2 className="mb-3 text-xl font-semibold">Categorías</h2>
-        <ul className="grid grid-cols-3 gap-3 sm:grid-cols-5">
+        <ul className="grid grid-cols-3 gap-3 sm:grid-cols-6">
           {CATEGORY_GROUPS.map((g) => (
             <li key={g}>
               <Link href={`/buscar?g=${encodeURIComponent(g)}`} className="group flex flex-col items-center gap-2 text-center text-sm">
