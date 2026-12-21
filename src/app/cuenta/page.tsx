@@ -72,6 +72,11 @@ function Account() {
           <strong>¡Listo, tu evento está reservado!</strong> Cada profesional tiene hasta el final de mañana para confirmar. Te avisamos en Notificaciones.
         </p>
       )}
+      {sp.get('clave') && (
+        <p role="status" className="mb-4 rounded-[var(--radius-box)] bg-ok-soft p-4 text-ok">
+          <strong>Contraseña cambiada.</strong> La próxima vez ingresa con la nueva.
+        </p>
+      )}
       <h1 className="mb-3 text-2xl font-semibold">Mis reservas</h1>
       <Tabs label="Reservas" value={tab} onChange={setTab} items={[{ id: 'next', label: 'Próximas', count: next.length }, { id: 'past', label: 'Anteriores' }]} />
       {list.length === 0 ? (

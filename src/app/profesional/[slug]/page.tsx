@@ -161,6 +161,11 @@ function BuyBox({ pro }: { pro: Pro }) {
         {pro.verification === 'verified' && <Badge tone="ok">Verificada</Badge>}
       </div>
       <ReputationBar pro={pro} />
+      {pro.isSample && (
+        <p className="rounded-[var(--radius-box)] bg-warn-soft p-3 text-sm">
+          <strong>Perfil de muestra.</strong> Sirve para ver precios y horarios, pero no recibe reservas. Si lo sumas a tu evento, al pagar te pediremos cambiarlo por una profesional real.
+        </p>
+      )}
 
       {!q && (
         <>

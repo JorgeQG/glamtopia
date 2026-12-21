@@ -65,6 +65,7 @@ function CandidateCard({ c, onPick }: { c: Candidate; onPick: () => void }) {
       <p className="text-sm">
         <span className="text-ink-soft">Haría:</span> {c.lines.map((l) => `${l.label} (${categoryLabel(l.category).toLowerCase()})`).join(', ')}
       </p>
+      {c.pro.isSample && <p className="text-xs text-ink-soft">Perfil de muestra: sirve para ver precios, pero no recibe reservas.</p>}
       {c.result.ok && <Timeline compact lanes={c.result.match.plan.lanes} arrivalMin={c.result.match.plan.arrivalMin} readyMin={c.result.match.plan.endMin} />}
       <Button variant="secondary" onClick={onPick} className="self-start">
         Elegir a {c.pro.name.split(' ')[0]} para {c.lines.length === 1 ? 'este servicio' : `estos ${c.lines.length}`}

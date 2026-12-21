@@ -44,6 +44,17 @@ export default function Checkout() {
     );
   }
 
+  const samplePros = state.pros.filter((p) => p.isSample && Object.values(state.assignments).includes(p.id));
+  if (samplePros.length > 0) {
+    return (
+      <Container className="py-10">
+        <Empty title="Tu evento incluye perfiles de muestra" action={<LinkButton href="/evento">Cambiar profesionales</LinkButton>}>
+          {samplePros.map((p) => shortName(p.name)).join(', ')} {samplePros.length === 1 ? 'es un perfil ficticio' : 'son perfiles ficticios'} de este sitio de pruebas y no {samplePros.length === 1 ? 'recibe' : 'reciben'} reservas. Elige a otra profesional para {samplePros.length === 1 ? 'esos servicios' : 'sus servicios'} y vuelve aquí para pagar.
+        </Empty>
+      </Container>
+    );
+  }
+
   const isVenue = q.venueType !== 'home';
   const set = (k: keyof VenueAccess) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setAccess((a) => ({ ...a, [k]: e.target.value }));
   const nowPay = payFull ? total.totalClp : total.depositClp;

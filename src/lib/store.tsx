@@ -79,6 +79,7 @@ function toPro(sb: SupabaseClient, r: Row, rel: Record<string, Map<string, Row[]
     id: r.id,
     slug: r.slug,
     name: r.display_name,
+    isSample: !!r.is_sample,
     headline: r.headline,
     bio: r.bio,
     homeCommune: r.home_commune,

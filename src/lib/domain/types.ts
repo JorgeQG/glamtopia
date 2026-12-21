@@ -31,6 +31,8 @@ export interface Pro {
   id: string;
   slug: string;
   name: string;
+  /** Ficha ficticia de la demo: se puede mirar, pero no recibe reservas. */
+  isSample?: boolean;
   headline: string;
   bio: string;
   homeCommune: Commune;
