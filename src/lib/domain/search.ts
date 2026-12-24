@@ -6,6 +6,7 @@
  */
 import { CALENDAR_HOLDING_STATUSES } from './booking-state';
 import { listingScore, priceBooking } from './pricing';
+import { detailsOf } from './service';
 import { planSchedule, toMinutes, TRAVEL_GAP_MINUTES, type PlanResult } from './schedule';
 import type { Booking, EventQuery, PriceBreakdown, Pro } from './types';
 
@@ -16,6 +17,7 @@ export type Rejection =
   | 'venue_type'
   | 'missing_service'
   | 'too_many_people'
+  | 'too_few_people'
   | 'missing_kit'
   | 'closed_that_day'
   | 'outside_hours'
@@ -29,6 +31,7 @@ export const REJECTION_LABEL: Record<Rejection, string> = {
   venue_type: 'No atiende ese tipo de lugar',
   missing_service: 'No ofrece todos los servicios pedidos',
   too_many_people: 'Son más personas de las que atiende',
+  too_few_people: 'Pide un mínimo de personas para uno de los servicios',
   missing_kit: 'No lleva lo que falta en el lugar',
   closed_that_day: 'No trabaja ese día',
   outside_hours: 'El horario de inicio queda fuera de su jornada',
@@ -60,6 +63,10 @@ export function evaluate(
   const needed = new Set(q.participants.flatMap((p) => p.services));
   for (const c of needed) if (!pro.services.some((s) => s.category === c && s.published)) return { ok: false, reason: 'missing_service' };
   if (q.participants.length > pro.maxPeople) return { ok: false, reason: 'too_many_people' };
+  for (const c of needed) {
+    const people = q.participants.filter((p) => p.services.includes(c)).length;
+    if (people < detailsOf(pro.services.find((s) => s.category === c)).minPeople) return { ok: false, reason: 'too_few_people' };
+  }
 
   const plan = planSchedule(q.participants, pro.services, toMinutes(q.readyBy), pro.teamSize);
   const hours = pro.weeklyHours[weekday(q.date)];

@@ -4,7 +4,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Box, Button, Container, Crumbs, Field, Loading, Photo } from '@/components/ui';
 import { SignInFirst } from '@/components/sign-in-first';
-import { CATEGORY_GROUPS, COMMUNES, SERVICE_CATEGORIES, VENUE_TYPES, type Commune, type ServiceCategoryId, type VenueType } from '@/lib/domain/catalog';
+import { CommuneOptions } from '@/components/commune-options';
+import { CommunePicker } from '@/components/coverage-map/coverage';
+import { CATEGORY_GROUPS, SERVICE_CATEGORIES, VENUE_TYPES, type Commune, type ServiceCategoryId, type VenueType } from '@/lib/domain/catalog';
 import { MAX_COMMISSION, MIN_COMMISSION } from '@/lib/domain/pricing';
 import type { Pro } from '@/lib/domain/types';
 import { useStore } from '@/lib/store';
@@ -177,7 +179,7 @@ export default function Register() {
                 </Field>
                 <Field label="Comuna donde vives" htmlFor="home">
                   <select id="home" className="field" value={d.homeCommune} onChange={(e) => up({ homeCommune: e.target.value as Commune })}>
-                    {COMMUNES.map((c) => <option key={c}>{c}</option>)}
+                    <CommuneOptions />
                   </select>
                 </Field>
               </div>
@@ -252,13 +254,7 @@ export default function Register() {
             <>
               <fieldset>
                 <legend className="mb-2 text-sm font-semibold">Comunas donde atiendes</legend>
-                <div className="flex flex-wrap gap-1.5">
-                  {COMMUNES.map((c) => (
-                    <button type="button" key={c} className="chip" aria-pressed={d.communes.includes(c)} onClick={() => up({ communes: toggle(d.communes, c) })}>
-                      {c}
-                    </button>
-                  ))}
-                </div>
+                <CommunePicker value={d.communes} onToggle={(c) => up({ communes: toggle(d.communes, c) })} />
                 <p className="mt-1 text-xs text-ink-soft">El cobro de traslado por comuna lo defines después en tu panel.</p>
               </fieldset>
               <fieldset>

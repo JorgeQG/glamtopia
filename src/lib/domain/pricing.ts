@@ -10,8 +10,8 @@
  * por madrugada.
  */
 import { categoryLabel, type SpaceNeed } from './catalog';
-import { hairFactor } from './schedule';
-import type { EventQuery, PriceBreakdown, Pro } from './types';
+import { chosenExtras, hairPriceFactor, relevantMissing, unitPrice } from './service';
+import type { EventQuery, PriceBreakdown, Pro, ProService } from './types';
 
 export const VAT_RATE = 0.19;
 export const MIN_COMMISSION = 15;
@@ -53,13 +53,20 @@ export function kitCost(pro: Pro, missing: SpaceNeed[]): number | null {
 export function priceBooking(pro: Pro, q: EventQuery, startMin: number): PriceBreakdown | null {
   const lines: { label: string; amountClp: number }[] = [];
   let servicesClp = 0;
+  const used: ProService[] = [];
   for (const p of q.participants) {
     for (const cat of p.services) {
       const svc = pro.services.find((s) => s.category === cat && s.published);
       if (!svc) return null;
-      const amount = roundClp(svc.pricePerPersonClp * hairFactor(p, cat));
+      used.push(svc);
+      const people = q.participants.filter((x) => x.services.includes(cat)).length;
+      const amount = roundClp(unitPrice(svc, people) * hairPriceFactor(p.hairLength, cat, svc));
       servicesClp += amount;
       lines.push({ label: `${p.label}: ${categoryLabel(cat)}`, amountClp: amount });
+      for (const e of chosenExtras(svc, p)) {
+        servicesClp += e.priceClp;
+        lines.push({ label: `${p.label}: ${e.name}`, amountClp: e.priceClp });
+      }
     }
   }
 
@@ -67,7 +74,7 @@ export function priceBooking(pro: Pro, q: EventQuery, startMin: number): PriceBr
   if (travelClp === undefined) return null;
   if (travelClp > 0) lines.push({ label: `Traslado a ${q.commune}`, amountClp: travelClp });
 
-  const kitClp = kitCost(pro, q.missingSpace);
+  const kitClp = kitCost(pro, relevantMissing(q.missingSpace, used));
   if (kitClp === null) return null;
   if (kitClp > 0) lines.push({ label: 'Kit para el lugar (luz, silla, etc.)', amountClp: kitClp });
 

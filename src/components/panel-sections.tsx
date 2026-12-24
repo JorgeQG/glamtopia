@@ -4,9 +4,10 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Plus, Trash2 } from 'lucide-react';
 import { fmtDate, StatusBadge } from './booking-summary';
+import { CoveragePainter } from './coverage-map/coverage';
 import { ReputationBar } from './reputation-bar';
 import { Badge, Box, Button, Empty, Field, Photo, Stars, Tabs } from './ui';
-import { COMMUNES, SERVICE_CATEGORIES, SPACE_NEEDS, SPECIALTY_BADGES, VENUE_TYPES, type ServiceCategoryId } from '@/lib/domain/catalog';
+import { SPACE_NEEDS, SPECIALTY_BADGES, VENUE_TYPES } from '@/lib/domain/catalog';
 import { clp, listingScore, MAX_COMMISSION, MIN_COMMISSION, splitTotal } from '@/lib/domain/pricing';
 import { reputation } from '@/lib/domain/reputation';
 import { fmtMinutes } from '@/lib/domain/schedule';
@@ -181,55 +182,6 @@ export function Questions({ pro }: { pro: Pro }) {
   );
 }
 
-export function Services({ pro }: { pro: Pro }) {
-  const { updatePro } = useStore();
-  const up = (patch: Partial<Pro>) => updatePro(pro.id, patch);
-  const missing = SERVICE_CATEGORIES.filter((c) => !pro.services.some((s) => s.category === c.id));
-  const setSvc = (id: string, patch: Partial<Pro['services'][number]>) => up({ services: pro.services.map((x) => (x.id === id ? { ...x, ...patch } : x)) });
-  return (
-    <Box>
-      <h2 className="mb-1 text-xl font-semibold">Mis servicios</h2>
-      <p className="mb-4 text-sm text-ink-soft">Cada servicio publicado aparece en la búsqueda como una publicación. Los cambios se guardan solos.</p>
-      <ul className="divide-y divide-line">
-        {pro.services.map((s) => (
-          <li key={s.id} className="grid grid-cols-1 gap-3 py-4 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_100px_auto] sm:items-end">
-            <Field label={SERVICE_CATEGORIES.find((c) => c.id === s.category)!.label} htmlFor={`n-${s.id}`}>
-              <input id={`n-${s.id}`} className="field" maxLength={40} value={s.name} onChange={(e) => setSvc(s.id, { name: e.target.value })} />
-            </Field>
-            <Field label="Precio por persona" htmlFor={`p-${s.id}`}>
-              <input id={`p-${s.id}`} className="field" inputMode="numeric" value={s.pricePerPersonClp} onChange={(e) => setSvc(s.id, { pricePerPersonClp: Number(e.target.value.replace(/\D/g, '')) || 0 })} />
-            </Field>
-            <Field label="Minutos" htmlFor={`m-${s.id}`}>
-              <input id={`m-${s.id}`} className="field" inputMode="numeric" value={s.minutes} onChange={(e) => setSvc(s.id, { minutes: Number(e.target.value.replace(/\D/g, '')) || 0 })} />
-            </Field>
-            <Button variant={s.published ? 'secondary' : 'outline'} aria-pressed={s.published} onClick={() => setSvc(s.id, { published: !s.published })}>
-              {s.published ? 'Publicado' : 'Pausado'}
-            </Button>
-            <div className="sm:col-span-4">
-              <Field label="Qué incluye" htmlFor={`i-${s.id}`}>
-                <input id={`i-${s.id}`} className="field" maxLength={80} value={s.includes} onChange={(e) => setSvc(s.id, { includes: e.target.value })} placeholder="Pestañas, fijación, retoque…" />
-              </Field>
-            </div>
-          </li>
-        ))}
-      </ul>
-      {missing.length > 0 && (
-        <div className="mt-4">
-          <p className="mb-2 text-sm font-semibold">Agregar un servicio</p>
-          <div className="flex flex-wrap gap-1.5">
-            {missing.map((c) => (
-              <button key={c.id} className="chip" onClick={() => up({ services: [...pro.services, { id: `s${Date.now()}`, category: c.id as ServiceCategoryId, name: c.label, pricePerPersonClp: 30000, minutes: c.baseMinutes, includes: '', published: false }] })}>
-                <Plus aria-hidden="true" className="h-4 w-4" /> {c.label}
-              </button>
-            ))}
-          </div>
-          <p className="mt-2 text-xs text-ink-soft">Un servicio nuevo parte pausado. El largo del pelo ajusta precio y tiempo de peluquería (medio +15%, largo +30%, extensiones +50%).</p>
-        </div>
-      )}
-    </Box>
-  );
-}
-
 export function Agenda({ pro }: { pro: Pro }) {
   const { state, updatePro } = useStore();
   const up = (patch: Partial<Pro>) => updatePro(pro.id, patch);
@@ -302,9 +254,14 @@ export function Coverage({ pro }: { pro: Pro }) {
   const { updatePro } = useStore();
   const up = (patch: Partial<Pro>) => updatePro(pro.id, patch);
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="space-y-4">
+      <Box>
+        <h2 className="mb-1 text-xl font-semibold">Comunas y traslado</h2>
+        <p className="mb-4 text-sm text-ink-soft">Pinta en el mapa dónde vas y cuánto cobras por llegar. Los cambios se guardan solos.</p>
+        <CoveragePainter key={pro.id} coverage={pro.coverage} onChange={(coverage) => up({ coverage })} />
+      </Box>
       <Box className="space-y-4">
-        <h2 className="text-xl font-semibold">Dónde atiendes</h2>
+        <h2 className="text-xl font-semibold">Lugares, equipo y kit</h2>
         <fieldset>
           <legend className="mb-2 text-sm font-semibold">Tipos de lugar</legend>
           <div className="flex flex-wrap gap-1.5">
@@ -346,29 +303,6 @@ export function Coverage({ pro }: { pro: Pro }) {
           </ul>
           <p className="mt-1 text-xs text-ink-soft">0 = lo llevas sin costo. Si no lo marcas, no te ofrecemos a eventos donde falte.</p>
         </fieldset>
-      </Box>
-      <Box>
-        <h2 className="mb-1 text-xl font-semibold">Comunas y traslado</h2>
-        <p className="mb-3 text-sm text-ink-soft">Marca las comunas que cubres y cuánto cobras por llegar (0 = sin costo, se muestra en verde).</p>
-        <ul className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
-          {COMMUNES.map((c) => {
-            const fee = pro.coverage[c];
-            return (
-              <li key={c} className="flex min-h-11 items-center gap-2 text-sm">
-                <label className="flex flex-1 items-center gap-2">
-                  <input type="checkbox" className="h-5 w-5 accent-[var(--color-brand)]" checked={fee !== undefined} onChange={(e) => { const n = { ...pro.coverage }; if (e.target.checked) n[c] = 0; else delete n[c]; up({ coverage: n }); }} />
-                  {c}
-                </label>
-                {fee !== undefined && (
-                  <>
-                    <label htmlFor={`fee-${c}`} className="sr-only">Traslado a {c}</label>
-                    <input id={`fee-${c}`} className="field !w-24 !min-h-9 !py-1" inputMode="numeric" value={fee} onChange={(e) => up({ coverage: { ...pro.coverage, [c]: Number(e.target.value.replace(/\D/g, '')) || 0 } })} />
-                  </>
-                )}
-              </li>
-            );
-          })}
-        </ul>
       </Box>
     </div>
   );
@@ -498,6 +432,20 @@ export function Rules({ pro }: { pro: Pro }) {
         <input id="com" type="range" min={MIN_COMMISSION} max={MAX_COMMISSION} value={pro.commissionRate} onChange={(e) => up({ commissionRate: Number(e.target.value) })} className="h-11 w-full accent-[var(--color-brand)]" />
         <p className="text-sm">Con esta comisión apareces antes que {ahead} de {others.length} profesionales verificadas.</p>
         <p className="rounded-[var(--radius-box)] bg-page p-3 text-sm">En un evento de {clp(200_000)}: sin IVA {clp(ex.netClp)}, comisión {clp(ex.commissionClp)}, <strong>recibes {clp(ex.proPayoutClp)}</strong>.</p>
+        {pro.services.length > 0 && (
+          <table className="w-full text-sm">
+            <caption className="mb-1 text-left font-semibold">Por cada servicio, una persona</caption>
+            <thead className="text-left text-xs text-ink-soft">
+              <tr><th className="pb-1 font-medium">Servicio</th><th className="pb-1 text-right font-medium">Precio</th><th className="pb-1 text-right font-medium">Comisión</th><th className="pb-1 text-right font-medium">Recibes</th></tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {pro.services.map((s) => {
+                const x = splitTotal(s.pricePerPersonClp, pro.commissionRate);
+                return <tr key={s.id}><td className="py-2 pr-2">{s.name}</td><td className="text-right">{clp(s.pricePerPersonClp)}</td><td className="text-right">{clp(x.commissionClp)}</td><td className="text-right font-semibold">{clp(x.proPayoutClp)}</td></tr>;
+              })}
+            </tbody>
+          </table>
+        )}
       </Box>
       <Box className="space-y-4">
         <h2 className="text-xl font-semibold">Reglas de reserva</h2>

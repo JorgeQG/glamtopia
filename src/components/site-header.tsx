@@ -6,12 +6,14 @@ import { Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Bell, CalendarCheck, Heart, MapPin, Menu, Search, X } from 'lucide-react';
 import { CATEGORY_GROUPS } from '@/lib/domain/catalog';
 import { eventLines } from '@/lib/domain/event';
+import type { TestProfile } from '@/lib/data/test-accounts';
 import { useStore } from '@/lib/store';
 import { LogoMark } from './logo';
 import { SERVICE_ICON } from './service-icons';
+import { TestProfileSwitch } from './test-profiles';
 import { Container } from './ui';
 
-function AccountBar() {
+function AccountBar({ profiles }: { profiles: TestProfile[] }) {
   const { state, ready, signOut, clearError } = useStore();
   const router = useRouter();
   const path = usePathname();
@@ -22,7 +24,8 @@ function AccountBar() {
         <Container className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-1.5 text-xs">
           <p>Sitio de pruebas: los pagos son simulados y las fichas marcadas "muestra" son ficticias.</p>
           {ready && (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <TestProfileSwitch profiles={profiles} />
               {state.signedIn ? (
                 <>
                   <span className="text-white/85">
@@ -109,7 +112,7 @@ function CountDot({ n, label }: { n: number; label: string }) {
   );
 }
 
-export function SiteHeader() {
+export function SiteHeader({ profiles }: { profiles: TestProfile[] }) {
   const { state } = useStore();
   const router = useRouter();
   const path = usePathname();
@@ -160,7 +163,7 @@ export function SiteHeader() {
 
   return (
     <>
-      <AccountBar />
+      <AccountBar profiles={profiles} />
       <header className="bg-brand text-white">
         <Container className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 py-2.5 md:grid-cols-[200px_minmax(0,620px)_1fr] md:gap-x-6">
           <Link href="/" aria-label="Glamtopía, inicio" className="col-start-1 row-start-1 flex min-h-11 items-center gap-1.5 text-2xl font-bold tracking-tight">

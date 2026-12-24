@@ -33,6 +33,8 @@ export default function Checkout() {
 
   if (ready && state.signedIn && step === 0) setStep(1);
   if (!ready) return <Loading label="Preparando el pago…" />;
+  // Al reservar, el evento se vacía antes de que cargue "Mis reservas".
+  if (paying && !q) return <Loading label="Reserva lista. Abriendo tus reservas…" />;
   const total = eventTotal(parts);
   if (!q || !total.ok || unassigned(q, state.assignments).length > 0) {
     return (

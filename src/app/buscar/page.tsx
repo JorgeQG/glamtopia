@@ -5,7 +5,8 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { SlidersHorizontal, X } from 'lucide-react';
 import { ListingCard } from '@/components/cards';
 import { Button, Container, Crumbs, Empty, LinkButton, Loading } from '@/components/ui';
-import { CATEGORY_GROUPS, COMMUNES, SERVICE_CATEGORIES, VENUE_TYPES, type Commune, type ServiceCategoryId, type VenueType } from '@/lib/domain/catalog';
+import { CommuneOptions } from '@/components/commune-options';
+import { CATEGORY_GROUPS, SERVICE_CATEGORIES, VENUE_TYPES, type Commune, type ServiceCategoryId, type VenueType } from '@/lib/domain/catalog';
 import { filterListings, SORTS, type ListingFilter, type SortId } from '@/lib/domain/listings';
 import { clp } from '@/lib/domain/pricing';
 import { useStore } from '@/lib/store';
@@ -58,7 +59,7 @@ function Filters({ f, set }: { f: ListingFilter; set: (k: string, v: string | nu
         </label>
         <select id="f-comuna" className="field" value={f.commune ?? ''} onChange={(e) => set('comuna', e.target.value || null)}>
           <option value="">Cualquiera</option>
-          {COMMUNES.map((c) => <option key={c}>{c}</option>)}
+          <CommuneOptions />
         </select>
       </section>
       <section>

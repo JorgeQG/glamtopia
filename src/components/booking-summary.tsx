@@ -6,7 +6,7 @@ import { categoryLabel, venueLabel } from '@/lib/domain/catalog';
 import { bookingIcs } from '@/lib/domain/ics';
 import { clp } from '@/lib/domain/pricing';
 import { fmtMinutes } from '@/lib/domain/schedule';
-import type { Booking, Message } from '@/lib/domain/types';
+import type { Booking, Message, Participant } from '@/lib/domain/types';
 import { useStore } from '@/lib/store';
 import { Badge, Button } from './ui';
 
@@ -59,6 +59,14 @@ export function StatusTracker({ b }: { b: Booking }) {
   );
 }
 
+/** Los adicionales salen del cobro, que no cambia si la profesional edita su servicio después. */
+function bookedExtras(b: Booking, p: Participant): string[] {
+  if (!p.extras?.length) return [];
+  const own = p.services.map(categoryLabel);
+  const names = b.price.lines.filter((l) => l.label.startsWith(`${p.label}: `)).map((l) => l.label.slice(p.label.length + 2));
+  return [...new Set(names)].filter((n) => !own.includes(n));
+}
+
 export function BookingFacts({ b, money = 'client' }: { b: Booking; money?: 'client' | 'pro' | 'admin' }) {
   return (
     <div className="space-y-3 text-sm">
@@ -78,6 +86,7 @@ export function BookingFacts({ b, money = 'client' }: { b: Booking; money?: 'cli
             {b.query.participants.map((p) => (
               <li key={p.id}>
                 {p.label}: {p.services.map(categoryLabel).join(', ')}
+                {bookedExtras(b, p).map((x) => <span key={x} className="block font-medium text-brand-dark">+ {x}</span>)}
               </li>
             ))}
           </ul>

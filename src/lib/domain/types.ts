@@ -15,6 +15,58 @@ export interface ProService {
   /** Lo que incluye: productos, marcas, fijación, retoque, etc. */
   includes: string;
   published: boolean;
+  /** La ficha completa del servicio; sin ella se usan los valores por defecto (ver service.ts). */
+  details?: Partial<ServiceDetails>;
+}
+
+export interface ServiceStep {
+  name: string;
+  minutes: number;
+}
+
+/** Adicional que la clienta puede sumar a una persona. */
+export interface ServiceExtra {
+  id: string;
+  name: string;
+  priceClp: number;
+  minutes: number;
+}
+
+/** Desde cuántas personas con este servicio rige otro precio por persona. */
+export interface PriceTier {
+  from: number;
+  priceClp: number;
+}
+
+/**
+ * Cómo se arma un servicio de cuidado personal. Ocupa el lugar de los tiempos,
+ * alérgenos y tramos de comensales del menú de Eatopía.
+ */
+export interface ServiceDetails {
+  /** Fotos del portafolio; la primera es la portada. */
+  photoIds: string[];
+  occasions: string[];
+  /** Técnicas o acabados (natural, glam, recogido…). */
+  styles: string[];
+  /** Tipos de piel, pelo, uñas o cuerpo para los que sirve. */
+  suitedFor: string[];
+  steps: ServiceStep[];
+  extras: ServiceExtra[];
+  /** Lo que puede dar alergia. */
+  contains: string[];
+  /** Vegano, libre de crueldad, hipoalergénico. */
+  productTags: string[];
+  /** Lo que el servicio necesita del lugar; null = todo lo que falte se cobra (servicios sin ficha). */
+  needs: SpaceNeed[] | null;
+  /** Mínimo de personas con este servicio para ir. */
+  minPeople: number;
+  tiers: PriceTier[];
+  /** Recargo por largo de pelo, en %. */
+  hairPct: { medium: number; long: number; extra_long: number };
+  /** Cómo llegar preparada. */
+  prep: string;
+  /** Cuidados después. */
+  aftercare: string;
 }
 
 export interface PortfolioItem {
@@ -108,6 +160,8 @@ export interface Participant {
   label: string;
   services: ServiceCategoryId[];
   hairLength: HairLength;
+  /** Ids de los adicionales elegidos (cada uno es de un servicio de una profesional). */
+  extras?: string[];
 }
 
 /** Lo que el cliente busca. Reemplaza dirección + comensales + cocina. */

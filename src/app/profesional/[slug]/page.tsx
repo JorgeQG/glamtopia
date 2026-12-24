@@ -5,10 +5,13 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { FavoriteButton, shortName } from '@/components/cards';
 import { Timeline } from '@/components/timeline';
 import { Badge, Box, Button, Container, Crumbs, Empty, Field, LinkButton, Loading, Photo, Stars } from '@/components/ui';
-import { HAIR_CATEGORIES, SPACE_NEEDS, venueLabel } from '@/lib/domain/catalog';
+import { SPACE_NEEDS, venueLabel, type ServiceCategoryId } from '@/lib/domain/catalog';
 import { eventLines, linesFor, subQuery } from '@/lib/domain/event';
 import { fromPrice } from '@/lib/domain/listings';
 import { clp } from '@/lib/domain/pricing';
+import { CoverageView } from '@/components/coverage-map/coverage';
+import { ServiceCard } from '@/components/service-card';
+import { detailsOf } from '@/lib/domain/service';
 import { ReputationBar } from '@/components/reputation-bar';
 import { fmtMinutes } from '@/lib/domain/schedule';
 import { evaluate, REJECTION_LABEL } from '@/lib/domain/search';
@@ -137,6 +140,45 @@ function Questions({ pro }: { pro: Pro }) {
   );
 }
 
+/** Adicionales de cada persona; cambian el total y la hora de llegada al instante. */
+function ExtrasPicker({ pro, lines }: { pro: Pro; lines: { participantId: string; category: ServiceCategoryId }[] }) {
+  const { state, setDraft } = useStore();
+  const q = state.draft;
+  if (!q) return null;
+  const groups = q.participants.flatMap((p) => {
+    const extras = pro.services.filter((s) => s.published && lines.some((l) => l.participantId === p.id && l.category === s.category)).flatMap((s) => detailsOf(s).extras);
+    return extras.length ? [{ p, extras }] : [];
+  });
+  if (!groups.length) return null;
+  return (
+    <details className="rounded-[var(--radius-box)] border border-line px-3">
+      <summary className="flex min-h-11 items-center text-sm font-semibold">Sumar adicionales</summary>
+      <div className="space-y-3 pb-3">
+        {groups.map(({ p, extras }) => (
+          <fieldset key={p.id}>
+            <legend className="text-sm font-medium">{p.label}</legend>
+            {extras.map((x) => (
+              <label key={x.id} className="flex min-h-11 items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="h-5 w-5 accent-[var(--color-brand)]"
+                  checked={!!p.extras?.includes(x.id)}
+                  onChange={(e) => {
+                    const rest = (p.extras ?? []).filter((id) => id !== x.id);
+                    setDraft({ ...q, participants: q.participants.map((o) => (o.id === p.id ? { ...o, extras: e.target.checked ? [...rest, x.id] : rest } : o)) });
+                  }}
+                />
+                <span className="flex-1">{x.name}{x.minutes > 0 && <span className="text-ink-soft"> (+{x.minutes} min)</span>}</span>
+                <span>{clp(x.priceClp)}</span>
+              </label>
+            ))}
+          </fieldset>
+        ))}
+      </div>
+    </details>
+  );
+}
+
 function BuyBox({ pro }: { pro: Pro }) {
   const { state, assign } = useStore();
   const router = useRouter();
@@ -184,6 +226,8 @@ function BuyBox({ pro }: { pro: Pro }) {
       )}
 
       {q && lines.length === 0 && <p className="rounded-[var(--radius-box)] bg-page p-3 text-sm">No ofrece ninguno de los servicios de tu evento.</p>}
+
+      {q && lines.length > 0 && <ExtrasPicker pro={pro} lines={lines} />}
 
       {q && r && !r.ok && (
         <p className="rounded-[var(--radius-box)] bg-warn-soft p-3 text-sm text-warn">
@@ -283,40 +327,23 @@ function ProPage({ slug }: { slug: string }) {
           </Box>
           <Box as="section">
             <h2 className="mb-3 text-xl font-semibold">Servicios y precios</h2>
-            <table className="w-full text-sm">
-              <caption className="sr-only">Servicios de {pro.name}</caption>
-              <thead className="text-left text-xs text-ink-soft">
-                <tr>
-                  <th className="pb-2 font-medium">Servicio</th>
-                  <th className="pb-2 text-right font-medium">Por persona</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {pro.services.filter((s) => s.published).map((s) => (
-                  <tr key={s.id} className={highlight === s.category ? 'bg-brand-soft' : ''}>
-                    <td className="py-2 pr-3">
-                      <p className="font-medium">{s.name}</p>
-                      <p className="text-ink-soft">
-                        {s.includes}
-                        {s.includes && ' · '}
-                        {s.minutes} min{HAIR_CATEGORIES.includes(s.category) && ', más con pelo largo'}
-                      </p>
-                    </td>
-                    <td className="py-2 text-right align-top">{clp(s.pricePerPersonClp)}</td>
-                  </tr>
-                ))}
-                {pro.trial.offered && (
-                  <tr>
-                    <td className="py-2 pr-3">
-                      <p className="font-medium">Prueba de novia</p>
-                      <p className="text-ink-soft">{pro.trial.requiredForBridal ? 'Obligatoria para servicios de novia' : 'Opcional'}</p>
-                    </td>
-                    <td className="py-2 text-right align-top">{pro.trial.priceClp ? clp(pro.trial.priceClp) : 'Incluida'}</td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
+            <div className="divide-y divide-line">
+              {pro.services.filter((s) => s.published).map((s) => <ServiceCard key={s.id} pro={pro} service={s} open={highlight === s.category} />)}
+              {pro.trial.offered && (
+                <div className="flex justify-between gap-3 py-3">
+                  <div>
+                    <p className="font-semibold">Prueba de novia</p>
+                    <p className="text-sm text-ink-soft">{pro.trial.requiredForBridal ? 'Obligatoria para servicios de novia' : 'Opcional'}</p>
+                  </div>
+                  <p className="text-lg">{pro.trial.priceClp ? clp(pro.trial.priceClp) : 'Incluida'}</p>
+                </div>
+              )}
+            </div>
             {pro.earlyStartSurchargePct > 0 && <p className="mt-3 text-xs text-ink-soft">Si empieza antes de las 7:00 suma {pro.earlyStartSurchargePct}% a los servicios.</p>}
+          </Box>
+          <Box as="section">
+            <h2 className="mb-3 text-xl font-semibold">Dónde va</h2>
+            <CoverageView coverage={pro.coverage} highlight={state.draft?.commune} />
           </Box>
           <Opinions pro={pro} />
           <Questions pro={pro} />

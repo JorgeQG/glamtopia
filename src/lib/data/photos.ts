@@ -14,6 +14,9 @@ export const GROUP_PHOTO: Record<string, string> = {
 /** La mejor foto aprobada de la profesional para un servicio; si no, la de su grupo. */
 export function photoFor(pro: Pro, category?: ServiceCategoryId): string {
   const approved = pro.portfolio.filter((f) => f.approved);
+  const svc = category && pro.services.find((s) => s.category === category);
+  const cover = svc && svc.details?.photoIds?.map((id) => approved.find((f) => f.id === id)).find(Boolean);
+  if (cover) return cover.src;
   const exact = category && approved.find((f) => f.category === category);
   if (exact) return exact.src;
   const group = category && SERVICE_CATEGORIES.find((c) => c.id === category)?.group;

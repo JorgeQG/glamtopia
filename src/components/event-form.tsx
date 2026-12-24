@@ -4,12 +4,13 @@ import { useId, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Plus, Trash2 } from 'lucide-react';
 import {
-  CATEGORY_GROUPS, COMMUNES, HAIR_CATEGORIES, HAIR_LENGTHS, PARTICIPANT_ROLES, SERVICE_CATEGORIES,
+  CATEGORY_GROUPS, HAIR_CATEGORIES, HAIR_LENGTHS, PARTICIPANT_ROLES, SERVICE_CATEGORIES,
   SPACE_NEEDS, VENUE_TYPES, categoryLabel, type Commune, type ServiceCategoryId,
 } from '@/lib/domain/catalog';
 import { isBride } from '@/lib/domain/schedule';
 import type { EventQuery, Participant } from '@/lib/domain/types';
 import { useStore } from '@/lib/store';
+import { CommuneOptions } from './commune-options';
 import { Button, Field } from './ui';
 
 function nextSaturday(weeksAhead = 6): string {
@@ -93,7 +94,7 @@ export function EventForm({ initial, submitLabel = 'Guardar y ver profesionales'
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Field label="Comuna" htmlFor={`${id}-c`}>
           <select id={`${id}-c`} className="field" value={q.commune} onChange={(e) => update({ commune: e.target.value as Commune })}>
-            {COMMUNES.map((c) => <option key={c}>{c}</option>)}
+            <CommuneOptions />
           </select>
         </Field>
         <Field label="Fecha" htmlFor={`${id}-d`}>

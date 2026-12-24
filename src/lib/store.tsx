@@ -15,7 +15,7 @@ import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { SERVICE_CATEGORIES, categoryLabel, type ServiceCategoryId } from './domain/catalog';
 import { pruneAssignments, type Assignments, type EventPart } from './domain/event';
 import type {
-  AppNotification, Booking, EventQuery, IncidentKind, Message, Pro, Question, Review, Role, Venue, VenueAccess,
+  AppNotification, Booking, EventQuery, IncidentKind, Message, Pro, ProService, Question, Review, Role, Venue, VenueAccess,
 } from './domain/types';
 import { createClient } from './supabase/client';
 
@@ -42,12 +42,14 @@ interface State {
   assignments: Assignments;
   adminLog: { at: string; text: string }[];
   error: string | null;
+  /** La base ya tiene la columna de fichas completas (migración 0006). */
+  serviceDetails: boolean;
 }
 
 const EMPTY: State = {
   role: 'client', signedIn: false, userId: null, userName: '', email: '', currentProId: '',
   pros: [], bookings: [], calendar: [], reviews: [], venues: [], questions: [], messages: [], notifications: [],
-  favorites: [], draft: null, assignments: {}, adminLog: [], error: null,
+  favorites: [], draft: null, assignments: {}, adminLog: [], error: null, serviceDetails: false,
 };
 
 // ───────────────────────── Filas → tipos de la app ─────────────────────────
@@ -79,7 +81,8 @@ function toPro(sb: SupabaseClient, r: Row, rel: Record<string, Map<string, Row[]
     id: r.id,
     slug: r.slug,
     name: r.display_name,
-    isSample: !!r.is_sample,
+    // Con una cuenta de prueba enlazada alguien puede confirmar: recibe reservas.
+    isSample: !!r.is_sample && !r.profile_id,
     headline: r.headline,
     bio: r.bio,
     homeCommune: r.home_commune,
@@ -89,7 +92,7 @@ function toPro(sb: SupabaseClient, r: Row, rel: Record<string, Map<string, Row[]
     verification: r.verification_status,
     documents: get('documents').map((d) => ({ id: d.id, label: d.label, status: d.status })),
     services: get('services').map((s) => ({
-      id: s.id, category: s.category, name: s.name, pricePerPersonClp: s.price_per_person_clp, minutes: s.minutes, includes: s.includes, published: s.published,
+      id: s.id, category: s.category, name: s.name, pricePerPersonClp: s.price_per_person_clp, minutes: s.minutes, includes: s.includes, published: s.published, details: s.details ?? undefined,
     })),
     portfolio: get('photos').map((f) => ({ id: f.id, caption: f.caption, category: f.category, src: photoUrl(sb, f.storage_path), approved: !!f.approved_at })),
     coverage: Object.fromEntries(get('coverage').map((c) => [c.commune, c.travel_fee_clp])),
@@ -233,6 +236,7 @@ async function loadAll(sb: SupabaseClient, user: User | null, prev: State): Prom
     email: user?.email ?? '',
     currentProId: own ?? (keepAdminView ? prev.currentProId : role === 'admin' ? (proList[0]?.id ?? '') : ''),
     pros: proList,
+    serviceDetails: (services.data ?? []).some((s) => 'details' in s),
     calendar: (calendar.data ?? []).map(toCalendarEntry),
     venues: (venues.data ?? []).map((v) => ({
       id: v.id, name: v.name, type: v.type, commune: v.commune, accessRules: v.access_rules, earliestAccess: v.earliest_access ? String(v.earliest_access).slice(0, 5) : '', partner: v.partner,
@@ -252,6 +256,13 @@ async function loadAll(sb: SupabaseClient, user: User | null, prev: State): Prom
 
 const pad = (n: number) => (n >= 24 ? '23:59' : `${String(Math.floor(n)).padStart(2, '0')}:${String(Math.round((n % 1) * 60)).padStart(2, '0')}`);
 
+function serviceRow(proId: string, s: ProService, withDetails: boolean): Row {
+  return {
+    pro_id: proId, category: s.category, name: s.name.slice(0, 40), price_per_person_clp: s.pricePerPersonClp, minutes: s.minutes, includes: s.includes, published: s.published,
+    ...(withDetails && { details: s.details ?? {} }),
+  };
+}
+
 async function savePro(sb: SupabaseClient, before: Pro, pro: Pro, keys: Set<keyof Pro>): Promise<void> {
   const id = pro.id;
   const check = (r: { error: unknown }) => {
@@ -270,7 +281,7 @@ async function savePro(sb: SupabaseClient, before: Pro, pro: Pro, keys: Set<keyo
   if (Object.keys(row).length) check(await sb.from('pros').update(row).eq('id', id));
 
   if (keys.has('services')) {
-    const rows = pro.services.map((s) => ({ pro_id: id, category: s.category, name: s.name.slice(0, 40), price_per_person_clp: s.pricePerPersonClp, minutes: s.minutes, includes: s.includes, published: s.published }));
+    const rows = pro.services.map((s) => serviceRow(id, s, false));
     if (rows.length) check(await sb.from('pro_services').upsert(rows, { onConflict: 'pro_id,category' }));
     const gone = before.services.filter((s) => !pro.services.some((x) => x.category === s.category)).map((s) => s.category);
     if (gone.length) check(await sb.from('pro_services').delete().eq('pro_id', id).in('category', gone));
@@ -482,15 +493,19 @@ function useStoreImpl() {
           return false;
         }
       },
-      async uploadPhoto(proId: string, file: File, caption: string): Promise<void> {
+      /** Devuelve el id de la foto, o null si falló. */
+      async uploadPhoto(proId: string, file: File, caption: string, category?: ServiceCategoryId): Promise<string | null> {
         const pro = stateRef.current.pros.find((p) => p.id === proId);
         const path = `${proId}/${crypto.randomUUID()}.${file.name.split('.').pop()?.toLowerCase() || 'jpg'}`;
+        let id: string | null = null;
         await run(async () => {
           const up = await sb.storage.from('portfolio').upload(path, file, { contentType: file.type });
           if (up.error) throw up.error;
-          const ins = await sb.from('portfolio_photos').insert({ pro_id: proId, storage_path: path, caption, category: pro?.services[0]?.category ?? 'makeup_social' });
+          const ins = await sb.from('portfolio_photos').insert({ pro_id: proId, storage_path: path, caption, category: category ?? pro?.services[0]?.category ?? 'makeup_social' }).select('id').single();
           if (ins.error) throw ins.error;
+          id = ins.data.id as string;
         });
+        return id;
       },
       acknowledge: (id: string) => void rpc('pro_acknowledge', { p_booking: id }),
       reject: (id: string) => void rpc('transition_booking', { p_booking: id, p_to: 'rejected' }),
@@ -511,6 +526,10 @@ function useStoreImpl() {
         }, 700);
         pending.current.set(id, entry);
       },
+      saveService: (proId: string, s: ProService): Promise<boolean> =>
+        run(() => sb.from('pro_services').upsert(serviceRow(proId, s, stateRef.current.serviceDetails), { onConflict: 'pro_id,category' })),
+      removeService: (proId: string, category: ServiceCategoryId): Promise<boolean> =>
+        run(() => sb.from('pro_services').delete().eq('pro_id', proId).eq('category', category)),
       reportReview: (id: string) => void rpc('report_review', { p_review: id }),
 
       // Cliente

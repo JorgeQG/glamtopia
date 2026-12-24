@@ -38,12 +38,12 @@ export function categoryLabel(id: ServiceCategoryId): string {
   return SERVICE_CATEGORIES.find((c) => c.id === id)?.label ?? id;
 }
 
-/** El largo del pelo cambia precio y duración de peluquería (en Eatopía no hay nada parecido). */
+/** El largo del pelo cambia precio y duración de peluquería; el recargo lo fija cada servicio (service.ts). */
 export const HAIR_LENGTHS = [
-  { id: 'short', label: 'Corto', factor: 1 },
-  { id: 'medium', label: 'Medio', factor: 1.15 },
-  { id: 'long', label: 'Largo', factor: 1.3 },
-  { id: 'extra_long', label: 'Muy largo / extensiones', factor: 1.5 },
+  { id: 'short', label: 'Corto' },
+  { id: 'medium', label: 'Medio' },
+  { id: 'long', label: 'Largo' },
+  { id: 'extra_long', label: 'Muy largo / extensiones' },
 ] as const;
 export type HairLength = (typeof HAIR_LENGTHS)[number]['id'];
 
@@ -92,11 +92,27 @@ export function spaceNeedLabel(id: SpaceNeed): string {
 
 export const PARTICIPANT_ROLES = ['Novia', 'Novio', 'Madre de la novia', 'Dama de honor', 'Padrino', 'Invitada', 'Invitado', 'Niña', 'Festejada', 'Festejado', 'Modelo', 'Otra persona'] as const;
 
-export const COMMUNES = [
-  'Santiago', 'Providencia', 'Las Condes', 'Vitacura', 'Lo Barnechea', 'Ñuñoa', 'La Reina',
-  'Peñalolén', 'Macul', 'La Florida', 'Puente Alto', 'Maipú', 'Huechuraba', 'Colina',
-  'Pirque', 'Calera de Tango', 'Talagante', 'Viña del Mar', 'Valparaíso', 'Concón',
+/** Comunas del mapa, por región (mismos nombres que `components/coverage-map/geo`; lo comprueba una prueba). */
+export const COMMUNE_REGIONS = [
+  { id: 'metropolitana', label: 'Región Metropolitana', communes: [
+    'Alhué', 'Buin', 'Calera de Tango', 'Cerrillos', 'Cerro Navia', 'Colina', 'Conchalí', 'Curacaví', 'El Bosque',
+    'El Monte', 'Estación Central', 'Huechuraba', 'Independencia', 'Isla de Maipo', 'La Cisterna', 'La Florida',
+    'La Granja', 'La Pintana', 'La Reina', 'Lampa', 'Las Condes', 'Lo Barnechea', 'Lo Espejo', 'Lo Prado', 'Macul',
+    'Maipú', 'María Pinto', 'Melipilla', 'Ñuñoa', 'Padre Hurtado', 'Paine', 'Pedro Aguirre Cerda', 'Peñaflor',
+    'Peñalolén', 'Pirque', 'Providencia', 'Pudahuel', 'Puente Alto', 'Quilicura', 'Quinta Normal', 'Recoleta',
+    'Renca', 'San Bernardo', 'San Joaquín', 'San José de Maipo', 'San Miguel', 'San Pedro', 'San Ramón', 'Santiago',
+    'Talagante', 'Tiltil', 'Vitacura',
+  ] },
+  { id: 'valparaiso', label: 'Región de Valparaíso', communes: [
+    'Algarrobo', 'Cabildo', 'Calera', 'Calle Larga', 'Cartagena', 'Casablanca', 'Catemu', 'Concón', 'El Quisco',
+    'El Tabo', 'Hijuelas', 'La Cruz', 'La Ligua', 'Limache', 'Llaillay', 'Los Andes', 'Nogales', 'Olmué', 'Panquehue',
+    'Papudo', 'Petorca', 'Puchuncaví', 'Putaendo', 'Quillota', 'Quilpué', 'Quintero', 'Rinconada', 'San Antonio',
+    'San Esteban', 'San Felipe', 'Santa María', 'Santo Domingo', 'Valparaíso', 'Villa Alemana', 'Viña del Mar',
+    'Zapallar',
+  ] },
 ] as const;
-export type Commune = (typeof COMMUNES)[number];
+export type RegionId = (typeof COMMUNE_REGIONS)[number]['id'];
+export type Commune = (typeof COMMUNE_REGIONS)[number]['communes'][number];
+export const COMMUNES: readonly Commune[] = COMMUNE_REGIONS.flatMap((r) => [...r.communes]);
 
 export const SPECIALTY_BADGES = ['Novias', 'Pieles maduras', 'Piel sensible', 'Pelo afro y rizado', 'Editorial / moda', 'Eventos masivos', 'Bilingüe'] as const;

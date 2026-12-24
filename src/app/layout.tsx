@@ -3,6 +3,7 @@ import Link from 'next/link';
 import './globals.css';
 import { StoreProvider } from '@/lib/store';
 import { SiteHeader } from '@/components/site-header';
+import { testProfiles } from '@/lib/test-access';
 import { Container } from '@/components/ui';
 
 export const metadata: Metadata = {
@@ -17,7 +18,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="es-CL">
       <body className="flex min-h-dvh flex-col font-sans antialiased">
         <StoreProvider>
-          <SiteHeader />
+          <SiteHeader profiles={testProfiles()} />
           <main className="flex-1">{children}</main>
           <footer className="mt-12 bg-white py-8 text-sm text-ink-soft">
             <Container className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">

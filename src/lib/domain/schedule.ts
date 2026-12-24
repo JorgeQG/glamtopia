@@ -11,7 +11,8 @@
  * orden maquillaje → peinado → uñas, y la novia termina al último (es la que
  * más tiempo tiene que verse perfecta y la de las fotos).
  */
-import { HAIR_CATEGORIES, HAIR_LENGTHS, SERVICE_CATEGORIES, type ServiceCategoryId } from './catalog';
+import { SERVICE_CATEGORIES, type ServiceCategoryId } from './catalog';
+import { chosenExtras, hairPriceFactor } from './service';
 import type { Participant, ProService, ScheduleLane } from './types';
 
 /** Montaje del puesto antes del primer servicio. */
@@ -21,14 +22,10 @@ export const FINAL_BUFFER_MINUTES = 15;
 /** Traslado mínimo entre dos eventos de la misma estilista el mismo día. */
 export const TRAVEL_GAP_MINUTES = 60;
 
-export function hairFactor(p: Participant, category: ServiceCategoryId): number {
-  if (!HAIR_CATEGORIES.includes(category)) return 1;
-  return HAIR_LENGTHS.find((h) => h.id === p.hairLength)?.factor ?? 1;
-}
-
 export function serviceMinutes(p: Participant, category: ServiceCategoryId, offered?: ProService): number {
   const base = offered?.minutes ?? SERVICE_CATEGORIES.find((c) => c.id === category)?.baseMinutes ?? 45;
-  return Math.round((base * hairFactor(p, category)) / 5) * 5;
+  const extras = chosenExtras(offered, p).reduce((s, e) => s + e.minutes, 0);
+  return Math.round((base * hairPriceFactor(p.hairLength, category, offered) + extras) / 5) * 5;
 }
 
 // Masajes y spa van primero: el aceite arruina maquillaje y peinado si se hace después.
